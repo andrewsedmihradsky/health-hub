@@ -67,8 +67,11 @@
   .food-row > label { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 8px; cursor: pointer; font-size: 15px; color: var(--ink); }
   .food-row input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; flex: none; }
   .food-row .meta { flex: 1; min-width: 0; }
-  .food-row .meta div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .food-row .meta div { overflow-wrap: anywhere; }
+  .food-row .meta div.serv { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .food-row .serv { font-size: 12px; color: var(--muted); }
+  .food-row .meta div.ingr { white-space: normal; font-size: 12px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+  .food-row .meal-tag { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); margin-right: 6px; }
   .food-row .nums { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .food-row .nums small { display: block; font-size: 12px; color: var(--muted); }
   .qty { display: flex; align-items: center; gap: 4px; flex: none; }
@@ -465,7 +468,7 @@ function renderLibrary(d) {
   const local = loadLocal(), localFoodIds = new Set((local.foodLibrary||[]).map(f => f.id));
   const dayFood = d.food.filter(f => f.date === day);
   const count = {}; for (const f of dayFood) if (f.libId) count[f.libId] = (count[f.libId]||0) + (f.servings ?? 1);
-  const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'')).toLowerCase().includes(q))
+  const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'') + ' ' + (f.items||[]).map(i => i.name).join(' ') + (f.items ? ' meal' : '')).toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name));
   showUndo();
   document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · search or scroll`;
@@ -473,7 +476,7 @@ function renderLibrary(d) {
     const c = count[f.id] || 0;
     return `<div class="food-row ${c ? 'on' : ''}">
       <label><input type="checkbox" data-lib="${esc(f.id)}" ${c ? 'checked' : ''}>
-        <span class="meta"><div>${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}${f.estimate ? ' · <span title="Typical values: Foodvisor only logged this inside a mixed meal">estimate</span>' : ''}</div></span>
+        <span class="meta"><div>${f.items ? '<span class="meal-tag">Meal</span>' : ''}${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}${f.estimate ? ' · <span title="Some numbers are typical values, not from a label">estimate</span>' : ''}</div>${f.items?.length ? `<div class="ingr">${f.items.map(i => esc(i.name) + (i.amount ? ' (' + esc(i.amount) + ')' : '')).join(' · ')}</div>` : ''}</span>
         <span class="nums">${fmt((f.calories||0) * (c || 1),0)} kcal<small>${c && c !== 1 ? fmt(c,2) + ' × ' + fmt(f.calories,0) : f.protein != null ? fmt(f.protein) + ' g protein' : ''}</small></span></label>
       <button type="button" class="icon" data-delfood="${esc(f.id)}" title="Delete from library" aria-label="Delete ${esc(f.name)} from library">🗑</button>
       ${c ? `<div class="qty"><button type="button" class="ghost" data-step="-0.5" data-food="${esc(f.id)}" title="Half a serving less">−</button><input type="number" inputmode="decimal" min="0" step="0.25" value="${+c.toFixed(2)}" data-qty="${esc(f.id)}" aria-label="Servings"><button type="button" class="ghost" data-step="0.5" data-food="${esc(f.id)}" title="Half a serving more">+</button><span>servings</span></div>` : ''}
