@@ -114,6 +114,13 @@
   .wk-table { overflow-x: auto; margin-top: 12px; }
   .wk-table td, .wk-table th { white-space: nowrap; }
   .insights li.alc-h { list-style: none; margin: 8px 0 -2px -18px; }
+  .row-btns { white-space: nowrap; width: 70px; text-align: right; }
+  .eaten table td:last-child { width: auto; }
+  .edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; }
+  .edit-row b { flex-basis: 100%; font-size: 14px; }
+  .edit-btns { display: flex; gap: 6px; margin-left: auto; }
+  button.danger { color: var(--warn); border-color: var(--warn); }
+  tr.editing td { background: var(--accent-soft); border-radius: 8px; text-align: left !important; padding: 6px 10px; }
 </style>
 </head>
 <body>
@@ -231,9 +238,23 @@ let base = null;
 function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } }
 function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); } catch {} }
 
+// Apply a page edit to a logged food: a new number of servings rescales its calories and macros
+function editedEntry(f, ed) {
+  const e = { ...f };
+  if (ed.meal) e.meal = ed.meal;
+  if (ed.servings != null) {
+    const k = ed.servings / (f.servings ?? 1);
+    for (const n of ['calories','protein','carbs','fat']) if (f[n] != null) e[n] = Math.round(f[n] * k * 10) / 10;
+    e.servings = ed.servings;
+  }
+  return e;
+}
 function merged() {
   const d = structuredClone(base), l = loadLocal();
+  d.food = (d.food || []).map((f, i) => ({ ...f, _k: f.id || 'b' + i })); // a key for each logged food, so it can be edited or removed
   for (const k of ['weights','food','exercise','vitals']) d[k] = [...(d[k]||[]), ...((l[k])||[])];
+  d.food = d.food.map(f => f._k ? f : { ...f, _k: f.id }).filter(f => !(l.removedEntries || []).includes(f._k))
+    .map(f => l.foodEdits?.[f._k] ? editedEntry(f, l.foodEdits[f._k]) : f);
   d.daily = d.daily || [];
   const removedFoods = new Set(l.removedFoods || []); // foods deleted on the page; Copy updated data.json leaves them out
   d.foodLibrary = [...(d.foodLibrary ?? DEFAULT_FOODS), ...(l.foodLibrary||[])].filter(f => !removedFoods.has(f.id));
@@ -360,7 +381,7 @@ function render() {
   renderWeight(d);
   renderLibrary(d);
 
-  const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
+  const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods','removedEntries'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.foodEdits||{}).length + Object.keys(l.habitLog||{}).length;
   document.getElementById('localNote').textContent = n ? `${n} change(s) saved only in this browser — copy them into data.json to keep them.` : '';
 }
 
@@ -548,7 +569,7 @@ document.getElementById('logForm').addEventListener('submit', e => {
   e.target.reset(); render();
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
-  const d = merged(); delete d.autoExercise;
+  const d = merged(); delete d.autoExercise; d.food = d.food.map(({ _k, ...f }) => f);
   d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
   const txt = JSON.stringify(d, null, 2);
   try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
@@ -586,14 +607,22 @@ function renderLibrary(d) {
     </div>`;
   }).join('') : `<div class="empty" style="margin:10px">${q ? 'No foods match “' + esc(q) + '”. Tell Claude in chat to add it.' : 'Your library is empty. Tell Claude in chat what you ate to add foods.'}</div>`;
 
-  const localEntryIds = new Set((local.food||[]).map(f => f.id).filter(Boolean));
   const tot = { cal: sum(dayFood.map(f => f.calories)), pro: sum(dayFood.map(f => f.protein)) };
-  const label = day === today() ? 'today' : day;
+  const label = day === today() ? 'today' : day, MEALS = ['Breakfast','Lunch','Dinner','Snack'];
+  const row = f => {
+    const k = esc(f._k);
+    if (editingKey === f._k) return `<tr class="editing"><td colspan="4"><div class="edit-row"><b>${esc(f.name || 'Food')}</b>
+      <div class="qty"><button type="button" class="ghost" data-estep="-0.5">−</button><input type="number" inputmode="decimal" min="0.25" step="0.25" value="${+(f.servings ?? 1).toFixed(2)}" id="editServ" aria-label="Servings"><button type="button" class="ghost" data-estep="0.5">+</button><span>servings</span></div>
+      <select id="editMeal" aria-label="Meal">${MEALS.map(m => `<option ${m === f.meal ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      <span class="note" id="editKcal">${fmt(f.calories,0)} kcal</span>
+      <span class="edit-btns"><button type="button" class="small" data-esave="${k}">Save</button><button type="button" class="ghost small" data-ecancel>Cancel</button><button type="button" class="ghost small danger" data-rm="${k}">Remove</button></span></div></td></tr>`;
+    return `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${f.servings != null && f.servings !== 1 ? fmt(f.servings,2) + ' × ' : ''}${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${fmt(f.calories,0)} kcal</td>
+      <td class="row-btns"><button type="button" class="icon" data-edit="${k}" title="Edit amount or meal" aria-label="Edit ${esc(f.name || 'food')}">✎</button><button type="button" class="icon" data-rm="${k}" title="Remove" aria-label="Remove ${esc(f.name || 'food')}">×</button></td></tr>`;
+  };
   document.getElementById('eatenList').innerHTML = dayFood.length ?
     `<h2 style="font-size:14px;margin:0 0 6px">Eaten ${esc(label)} <small>${fmt(tot.cal,0)} kcal · ${fmt(tot.pro,0)} g protein${d.profile.calorieTarget ? ' · ' + fmt(d.profile.calorieTarget - tot.cal,0) + ' kcal left' : ''}</small></h2>
-     <table>${['Breakfast','Lunch','Dinner','Snack',undefined].map(m => dayFood.filter(f => m ? f.meal === m : !['Breakfast','Lunch','Dinner','Snack'].includes(f.meal)).map(f =>
-       `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${f.servings != null && f.servings !== 1 ? fmt(f.servings,2) + ' × ' : ''}${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${fmt(f.calories,0)} kcal</td>
-        <td>${f.id && localEntryIds.has(f.id) ? `<button type="button" class="icon" data-rm="${esc(f.id)}" title="Remove">×</button>` : ''}</td></tr>`).join('')).join('')}</table>` :
+     <div class="note" id="eatUndo"></div>
+     <table>${[...MEALS, undefined].map(m => dayFood.filter(f => m ? f.meal === m : !MEALS.includes(f.meal)).map(row).join('')).join('')}</table>` :
     `<div class="note">Nothing logged for ${esc(label)} yet. Tick a food above to add it.</div>`;
 }
 
@@ -653,10 +682,49 @@ document.getElementById('libUndo').addEventListener('click', e => {
   else l.removedFoods = (l.removedFoods||[]).filter(id => id !== food.id);
   saveLocal(l); lastDeleted = null; render();
 });
-document.getElementById('eatenList').addEventListener('click', e => {
-  const rm = e.target.closest('[data-rm]'); if (!rm) return;
-  const l = loadLocal(); l.food = (l.food||[]).filter(f => f.id !== rm.dataset.rm); saveLocal(l); render();
+// Edit or remove a logged food. Foods you ticked here are changed directly; foods from data.json get a change saved in
+// this browser (Copy updated data.json writes it in).
+let editingKey = null, lastRemoved = null;
+const eatenEl = document.getElementById('eatenList');
+function changeEntry(key, fn) {
+  const l = loadLocal(), mine = (l.food || []).find(f => f.id === key);
+  fn(l, mine); saveLocal(l);
+}
+eatenEl.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  const d = merged(), entry = k => d.food.find(f => f._k === k);
+  if (t.dataset.edit) { editingKey = t.dataset.edit; renderLibrary(d); document.getElementById('editServ')?.focus(); }
+  else if (t.dataset.ecancel != null) { editingKey = null; renderLibrary(d); }
+  else if (t.dataset.estep) {
+    const i = document.getElementById('editServ'); i.value = Math.max(0.25, Math.round(((+i.value || 1) + +t.dataset.estep) * 4) / 4); i.dispatchEvent(new Event('input', { bubbles: true }));
+  } else if (t.dataset.esave) {
+    const k = t.dataset.esave, f = entry(k), servings = Math.max(0.25, Math.round((+document.getElementById('editServ').value || 1) * 100) / 100), meal = document.getElementById('editMeal').value;
+    changeEntry(k, (l, mine) => {
+      if (mine) Object.assign(mine, editedEntry(mine, { servings, meal }));
+      else { const orig = (l.foodEdits ||= {})[k] || {}; l.foodEdits[k] = { ...orig, servings, meal }; }
+    });
+    editingKey = null; render();
+  } else if (t.dataset.rm) {
+    const k = t.dataset.rm, f = entry(k);
+    changeEntry(k, (l, mine) => {
+      if (mine) { l.food = l.food.filter(x => x.id !== k); lastRemoved = { local: mine }; }
+      else { l.removedEntries = [...new Set([...(l.removedEntries || []), k])]; lastRemoved = { key: k }; }
+    });
+    lastRemoved.name = f?.name || 'food'; editingKey = null; render();
+    const u = document.getElementById('eatUndo') || document.getElementById('libUndo');
+    if (u) u.innerHTML = `Removed “${esc(lastRemoved.name)}”. <button type="button" class="ghost small" id="undoEat">Undo</button>`;
+  } else if (t.id === 'undoEat' && lastRemoved) {
+    const l = loadLocal();
+    if (lastRemoved.local) (l.food ||= []).push(lastRemoved.local); else l.removedEntries = (l.removedEntries || []).filter(x => x !== lastRemoved.key);
+    saveLocal(l); lastRemoved = null; render();
+  }
 });
+eatenEl.addEventListener('input', e => {
+  if (e.target.id !== 'editServ') return;
+  const f = merged().food.find(x => x._k === editingKey); if (!f) return;
+  document.getElementById('editKcal').textContent = `${fmt((f.calories || 0) / (f.servings ?? 1) * (+e.target.value || 0), 0)} kcal`;
+});
+eatenEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'editServ') eatenEl.querySelector('[data-esave]')?.click(); });
 libSearch.addEventListener('input', () => base && renderLibrary(merged()));
 libDate.addEventListener('change', () => base && renderLibrary(merged()));
 
