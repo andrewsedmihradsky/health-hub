@@ -158,7 +158,8 @@ function merged() {
   d.daily = d.daily || [];
   d.habits = d.habits || { list: [], log: {} };
   d.habits.log = { ...(d.habits.log||{}) };
-  for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items;
+  const RENAMED = { '8 glasses of water': 'Hydrated' };
+  for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items.map(h => RENAMED[h] || h);
   d.exercise = d.exercise.filter(e => (+e.minutes||0) >= 10); // workouts under 10 min are never counted
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
   return d;
