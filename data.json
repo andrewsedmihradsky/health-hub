@@ -5,8 +5,8 @@
     "startWeightKg": 123,
     "goalWeightKg": 99,
     "goalDate": "2027-09-24",
-    "calorieTarget": null,
-    "proteinTargetG": null,
+    "calorieTarget": 1900,
+    "proteinTargetG": 160,
     "exerciseMinutesPerWeekTarget": 150
   },
   "weights": [
