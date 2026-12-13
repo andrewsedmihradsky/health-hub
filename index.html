@@ -156,19 +156,6 @@
     <div class="tiles" id="glanceTiles"></div>
   </section>
 
-  <section class="card half">
-    <h2>Weight trend <small>daily weigh-ins + 7-day average</small></h2>
-    <div class="tiles" id="weightTiles"></div>
-    <div id="goalBar"></div>
-    <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
-  </section>
-
-  <section class="card half">
-    <h2>Calories <small>last 14 days vs target</small></h2>
-    <div id="calEmpty"></div>
-    <div class="chart-wrap"><canvas id="calChart"></canvas></div>
-  </section>
-
   <section class="card">
     <h2>Weekly summary <small>last 7 days</small></h2>
     <div class="tiles" id="weekTiles"></div>
@@ -181,11 +168,6 @@
     <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
   </section>
 
-  <section class="card">
-    <h2>Health numbers</h2>
-    <div class="tiles" id="vitalTiles"></div>
-    <table id="vitalTable" style="margin-top:12px"></table>
-  </section>
 </main>
 
 <script>
@@ -242,13 +224,6 @@ function caloriesByDay(d) {
   for (const f of d.food) { m[f.date] = m[f.date] || {cal:0, protein:0}; m[f.date].cal += +f.calories||0; m[f.date].protein += +f.protein||0; }
   return m;
 }
-function movingAvg(weights) {
-  return weights.map(w => {
-    const from = addDays(w.date, -6);
-    const win = weights.filter(x => x.date >= from && x.date <= w.date);
-    return sum(win.map(x => x.kg)) / win.length;
-  });
-}
 
 function render() {
   const d = merged(), p = d.profile, t = today();
@@ -256,36 +231,11 @@ function render() {
     `${p.name ? p.name + ' · ' : ''}started ${p.startDate} at ${fmt(p.startWeightKg)} kg` + (p.goalWeightKg ? ` · goal ${fmt(p.goalWeightKg)} kg${p.goalDate ? ' by ' + p.goalDate : ''}` : '');
 
   // Weight
-  const W = d.weights, latest = W.at(-1), ma = movingAvg(W);
+  const W = d.weights, latest = W.at(-1);
   const weekAgo = W.filter(w => w.date <= addDays(t,-7)).at(-1);
   const lost = latest ? p.startWeightKg - latest.kg : null;
   const wk = latest && weekAgo ? weekAgo.kg - latest.kg : null;
-  document.getElementById('weightTiles').innerHTML =
-    tile('Current', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '') +
-    tile('Lost so far', lost != null ? fmt(lost)+' kg' : '—', `from ${fmt(p.startWeightKg)} kg`, lost > 0 ? 'good' : '') +
-    tile('Past 7 days', wk != null ? (wk >= 0 ? '−' : '+') + fmt(Math.abs(wk))+' kg' : '—', 'change', wk > 0 ? 'good' : wk < 0 ? 'bad' : '') +
-    tile('Goal', p.goalWeightKg ? fmt(p.goalWeightKg)+' kg' : 'Not set', p.goalWeightKg && latest ? fmt(latest.kg - p.goalWeightKg)+' kg to go' : 'add goalWeightKg in data.json');
-  if (p.goalWeightKg && latest) {
-    const pct = Math.max(0, Math.min(100, (p.startWeightKg - latest.kg) / (p.startWeightKg - p.goalWeightKg) * 100));
-    document.getElementById('goalBar').innerHTML = `<div class="note" style="margin-top:10px">${fmt(pct,0)}% of the way to your goal</div><div class="progress"><div style="width:${pct}%"></div></div>`;
-  } else document.getElementById('goalBar').innerHTML = '';
-  const wSets = [
-    { label: 'Weigh-in', data: W.map(w => w.kg), borderColor: 'transparent', backgroundColor: css('--muted'), pointRadius: 3, showLine: false },
-    { label: '7-day average', data: ma, borderColor: css('--accent'), backgroundColor: css('--accent'), borderWidth: 2.5, pointRadius: 0, tension: .3 }
-  ];
-  if (p.goalWeightKg) wSets.push({ label: 'Goal', data: W.map(() => p.goalWeightKg), borderColor: css('--warn'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 });
-  chart('weightChart', { type: 'line', data: { labels: W.map(w => w.date.slice(5)), datasets: wSets },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { title: { display: true, text: 'kg' } } } } });
-
-  // Calories
-  const cal = caloriesByDay(d), days14 = lastNDays(14);
-  document.getElementById('calEmpty').innerHTML = d.food.length ? '' :
-    '<div class="empty">No food logged yet. Tick foods in the library, or tell Claude in chat what you ate.</div>';
-  const cSets = [{ type: 'bar', label: 'Calories', data: days14.map(x => cal[x]?.cal ?? null),
-    backgroundColor: days14.map(x => p.calorieTarget && cal[x]?.cal > p.calorieTarget ? css('--warn') : css('--accent')), borderRadius: 4 }];
-  if (p.calorieTarget) cSets.push({ type: 'line', label: 'Target', data: days14.map(() => p.calorieTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 });
-  chart('calChart', { data: { labels: days14.map(x => x.slice(5)), datasets: cSets },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'kcal' } } } } });
+  const cal = caloriesByDay(d);
 
   // Weekly summary
   const days7 = lastNDays(7);
@@ -372,17 +322,6 @@ function render() {
     const on = doneToday.includes(h);
     return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''}>${h}</label>`;
   }).join('');
-
-  // Vitals
-  const V = d.vitals, lastOf = k => [...V].reverse().find(v => v[k] != null);
-  const bp = lastOf('systolic'), hr = lastOf('restingHR'), waist = lastOf('waistCm');
-  document.getElementById('vitalTiles').innerHTML =
-    tile('Blood pressure', bp ? `${bp.systolic}/${bp.diastolic}` : '—', bp ? bp.date : 'not logged yet') +
-    (hr ? tile('Resting heart rate', hr.restingHR + ' bpm', hr.date) : (() => { const dh = [...d.daily].reverse().find(x => x.restingHR); return tile('Resting heart rate', dh ? dh.restingHR + ' bpm' : '—', dh ? dh.date + ' · watch, overnight low' : 'not logged yet'); })()) +
-    tile('Waist', waist ? fmt(waist.waistCm) + ' cm' : '—', waist ? waist.date : 'not logged yet');
-  document.getElementById('vitalTable').innerHTML = V.length ?
-    '<tr><th>Date</th><th>BP</th><th>Resting HR</th><th>Waist</th></tr>' + [...V].reverse().slice(0,8).map(v =>
-      `<tr><td>${v.date}</td><td>${v.systolic ? v.systolic+'/'+v.diastolic : '—'}</td><td>${v.restingHR ?? '—'}</td><td>${v.waistCm ?? '—'}</td></tr>`).join('') : '';
 
   renderLibrary(d);
 
