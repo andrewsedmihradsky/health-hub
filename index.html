@@ -106,7 +106,7 @@
   <section class="card" id="libCard">
     <h2>Food library <small id="libSummary"></small></h2>
     <div class="lib-bar">
-      <label class="search">Search your foods <input type="search" id="libSearch" placeholder="Type to filter…" autocomplete="off"></label>
+      <label class="search">Search your foods <input type="search" id="libSearch" placeholder="Search, e.g. pizza, yogurt, taco…" autocomplete="off"></label>
       <label>Date <input type="date" id="libDate"></label>
       <label>Meal <select id="libMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
     </div>
@@ -451,12 +451,12 @@ function renderLibrary(d) {
   const count = {}; for (const f of dayFood) if (f.libId) count[f.libId] = (count[f.libId]||0) + 1;
   const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'')).toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name));
-  document.getElementById('libSummary').textContent = `${d.foodLibrary.length} foods`;
+  document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · search or scroll`;
   document.getElementById('foodList').innerHTML = foods.length ? foods.map(f => {
     const c = count[f.id] || 0;
     return `<div class="food-row ${c ? 'on' : ''}">
       <label><input type="checkbox" data-lib="${esc(f.id)}" ${c ? 'checked' : ''}>
-        <span class="meta"><div>${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}</div></span>
+        <span class="meta"><div>${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}${f.estimate ? ' · <span title="Typical values: Foodvisor only logged this inside a mixed meal">estimate</span>' : ''}</div></span>
         ${c > 1 ? `<span class="badge">×${c}</span>` : ''}
         <span class="nums">${fmt(f.calories,0)} kcal<small>${f.protein != null ? fmt(f.protein) + ' g protein' : ''}</small></span></label>
       <button type="button" class="ghost small" data-plus="${esc(f.id)}" title="Add another serving">+1</button>
