@@ -17,7 +17,10 @@
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header { padding: 28px 20px 8px; max-width: 1100px; margin: 0 auto; }
-  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .title-cal { font-size: 15px; font-weight: 600; letter-spacing: 0; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+  .title-cal.over { background: var(--warn-soft); color: var(--warn); }
+  .title-cal:empty { display: none; }
   header p { margin: 4px 0 0; color: var(--muted); }
   main { max-width: 1100px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; grid-column: span 12; }
@@ -88,21 +91,11 @@
 </head>
 <body>
 <header>
-  <h1>Health Hub</h1>
+  <h1>Health Hub <span id="titleCal" class="title-cal"></span></h1>
   <p id="subtitle">Loading…</p>
 </header>
 
 <main>
-  <section class="card" id="habitsCard">
-    <h2>Today’s habits <small id="habitCount"></small></h2>
-    <div id="habitList" class="habit-list"></div>
-  </section>
-
-  <section class="card" id="glance">
-    <h2>At a glance</h2>
-    <div class="tiles" id="glanceTiles"></div>
-  </section>
-
   <section class="card" id="libCard">
     <h2>Food library <small id="libSummary"></small></h2>
     <div class="lib-bar">
@@ -146,6 +139,16 @@
       </form>
       <div class="note" id="per100Note" style="margin-top:8px"></div>
     </details>
+  </section>
+
+  <section class="card" id="habitsCard">
+    <h2>Today’s habits <small id="habitCount"></small></h2>
+    <div id="habitList" class="habit-list"></div>
+  </section>
+
+  <section class="card" id="glance">
+    <h2>At a glance</h2>
+    <div class="tiles" id="glanceTiles"></div>
   </section>
 
   <section class="card half">
@@ -336,6 +339,9 @@ function render() {
 
   // At a glance (today)
   const tc = cal[t], tEx = sum(d.exercise.filter(e => e.date === t).map(e => e.minutes));
+  const titleCal = document.getElementById('titleCal'), tcal = tc ? tc.cal : 0;
+  titleCal.textContent = `${fmt(tcal,0)}${p.calorieTarget ? ' / ' + p.calorieTarget : ''} kcal today`;
+  titleCal.className = 'title-cal' + (p.calorieTarget && tcal > p.calorieTarget ? ' over' : '');
   const tH = (d.habits.log[t]||[]).length;
   document.getElementById('glanceTiles').innerHTML =
     tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
