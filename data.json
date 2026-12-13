@@ -143,7 +143,15 @@
       "kg": 123
     }
   ],
-  "food": [],
+  "food": [
+    {
+      "date": "2026-12-12",
+      "meal": "Snack",
+      "name": "Red Delicious apple, medium (~180 g)",
+      "calories": 95,
+      "protein": 0.5
+    }
+  ],
   "exercise": [
     {
       "date": "2026-07-31",
