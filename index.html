@@ -278,7 +278,7 @@ const DEFAULT_FOODS = [
   {"id": "red-delicious-apple", "name": "Red Delicious apple", "serving": "1 medium (~180 g)", "calories": 95, "protein": 0.5, "carbs": 25, "fat": 0.3},
   {"id": "coke-zero-can", "name": "Coke Zero", "serving": "1 can (355 ml)", "calories": 0, "protein": 0, "carbs": 0, "fat": 0}
 ];
-const EXC = '30 EXC', LOGF = 'Log Food', PRO = '160 PRO';
+const EXC = '30 EXC', LOGF = 'Log Food', PRO = '160 PRO', FAST = '8PM FAST', FAST_AT = '20:00';
 // Colour-blind-safe palette (Okabe-Ito) used for every chart
 const CB = { blue: '#0072B2', sky: '#56B4E9', yellow: '#F0E442', vermillion: '#D55E00', orange: '#E69F00' };
 const STEP_GOAL = 10000;
@@ -295,6 +295,7 @@ function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); }
 function editedEntry(f, ed) {
   const e = { ...f };
   if (ed.meal) e.meal = ed.meal;
+  if (ed.time !== undefined) { if (ed.time) e.time = ed.time; else delete e.time; }
   if (ed.servings != null) {
     const k = ed.servings / (f.servings ?? 1);
     for (const n of ['calories','protein','carbs','fat']) if (f[n] != null) e[n] = Math.round(f[n] * k * 10) / 10;
@@ -329,6 +330,18 @@ function merged() {
   d.proteinByDay = pro;
   for (const day of Object.keys(d.habits.log)) d.habits.log[day] = d.habits.log[day].filter(h => h !== PRO);
   for (const [day, g] of Object.entries(pro)) if (g >= proTarget) d.habits.log[day] = [...(d.habits.log[day] || []), PRO];
+  // 8PM FAST is automatic: done on a day with dinner logged and nothing eaten at or after 8 pm (by each entry's time eaten).
+  // Today it only counts once it's past 8 pm, and un-ticks if something is logged later.
+  d.fastInfo = {};
+  const nowHM = new Date().toTimeString().slice(0, 5), byD = {};
+  for (const f of d.food) (byD[f.date] ||= []).push(f);
+  for (const day of Object.keys(d.habits.log)) d.habits.log[day] = d.habits.log[day].filter(h => h !== FAST);
+  for (const [day, fs] of Object.entries(byD)) {
+    const late = fs.filter(f => f.time && f.time >= FAST_AT).sort((a, b) => a.time.localeCompare(b.time));
+    const dinner = fs.some(f => f.meal === 'Dinner'), pending = day === today() && nowHM < FAST_AT;
+    d.fastInfo[day] = { late: late[0], dinner, pending };
+    if (dinner && !late.length && !pending && day <= today()) d.habits.log[day] = [...(d.habits.log[day] || []), FAST];
+  }
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
   return d;
 }
@@ -446,11 +459,13 @@ function render() {
   const doneToday = d.habits.log[t] || [];
   document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} habits done`;
   document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
-    const on = doneToday.includes(h), food = h === LOGF, prot = h === PRO, auto = food || prot || (h === EXC && d.autoExercise.has(t));
+    const on = doneToday.includes(h), food = h === LOGF, prot = h === PRO, fast = h === FAST, auto = food || prot || fast || (h === EXC && d.autoExercise.has(t));
+    const fi = d.fastInfo[t] || {}, hm12 = x => { const [H, M] = x.split(':'); return `${(+H % 12) || 12}:${M} ${+H < 12 ? 'am' : 'pm'}`; };
+    const fastNote = on ? 'auto' : fi.late ? 'ate ' + hm12(fi.late.time) : !fi.dinner ? 'log dinner' : 'from 8 pm';
     const gPro = Math.round(d.proteinByDay[t] || 0), tPro = p.proteinTargetG || 160;
     const have = mealsByDay(d.food)[t] || new Set(), missing = MAIN_MEALS.filter(k => !have.has(k));
-    const tip = prot ? (on ? `Ticked automatically: ${gPro} g protein logged today` : `Ticks itself at ${tPro} g of logged protein. ${tPro - gPro} g to go`) : food ? (on ? 'Ticked automatically: breakfast, lunch and dinner all logged' : 'Ticks itself once breakfast, lunch and dinner are logged. Still to log: ' + missing.join(', ').toLowerCase()) : auto ? 'Ticked by your 30+ minute workout today' : '';
-    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : MAIN_MEALS.map(k => have.has(k) ? '✓' + k[0] : '·' + k[0]).join(' ')}</span>` : ''}${prot ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : gPro + '/' + tPro + ' g'}</span>` : ''}</label>`;
+    const tip = fast ? (on ? 'Ticked automatically: nothing logged as eaten at or after 8 pm' : fi.late ? `Broken: ${fi.late.name} at ${hm12(fi.late.time)}. Wrong time? Edit it in the Eaten list.` : !fi.dinner ? 'Ticks itself after 8 pm once dinner is logged and nothing is eaten after 8' : 'Ticks itself at 8 pm if nothing is eaten after that') : prot ? (on ? `Ticked automatically: ${gPro} g protein logged today` : `Ticks itself at ${tPro} g of logged protein. ${tPro - gPro} g to go`) : food ? (on ? 'Ticked automatically: breakfast, lunch and dinner all logged' : 'Ticks itself once breakfast, lunch and dinner are logged. Still to log: ' + missing.join(', ').toLowerCase()) : auto ? 'Ticked by your 30+ minute workout today' : '';
+    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : MAIN_MEALS.map(k => have.has(k) ? '✓' + k[0] : '·' + k[0]).join(' ')}</span>` : ''}${prot ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : gPro + '/' + tPro + ' g'}</span>` : ''}${fast ? ` <span class="note" style="font-weight:400;font-size:11px">${fastNote}</span>` : ''}</label>`;
   }).join('');
 
   renderWeight(d);
@@ -749,7 +764,7 @@ document.getElementById('logForm').addEventListener('submit', e => {
   e.target.reset(); render();
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
-  const d = merged(); delete d.autoExercise; delete d.autoFood; delete d.proteinByDay; d.food = d.food.map(({ _k, ...f }) => f);
+  const d = merged(); delete d.autoExercise; delete d.autoFood; delete d.proteinByDay; delete d.fastInfo; d.food = d.food.map(({ _k, ...f }) => f);
   d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
   const txt = JSON.stringify(d, null, 2);
   try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
@@ -795,10 +810,11 @@ function renderLibrary(d) {
     if (editingKey === f._k) return `<tr class="editing"><td colspan="4"><div class="edit-row"><b>${esc(f.name || 'Food')}</b>
       <div class="qty"><button type="button" class="ghost" data-estep="-0.5">−</button><input type="number" inputmode="decimal" min="0.25" step="0.25" value="${+(f.servings ?? 1).toFixed(2)}" id="editServ" aria-label="Servings"><button type="button" class="ghost" data-estep="0.5">+</button><span>servings</span></div>
       <select id="editMeal" aria-label="Meal">${MEALS.map(m => `<option ${m === f.meal ? 'selected' : ''}>${m}</option>`).join('')}</select>
+      <label style="display:flex;align-items:center;gap:6px;flex-direction:row">eaten at <input type="time" id="editTime" value="${esc(f.time || '')}" aria-label="Time eaten"></label>
       <span class="note" id="editKcal">${fmt(f.calories,0)} kcal</span>
       <span class="edit-btns"><button type="button" class="small" data-esave="${k}">Save</button><button type="button" class="ghost small" data-ecancel>Cancel</button><button type="button" class="ghost small danger" data-rm="${k}">Remove</button></span></div></td></tr>`;
-    return `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${f.servings != null && f.servings !== 1 ? fmt(f.servings,2) + ' × ' : ''}${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${fmt(f.calories,0)} kcal</td>
-      <td class="row-btns"><button type="button" class="icon" data-edit="${k}" title="Edit amount or meal" aria-label="Edit ${esc(f.name || 'food')}">✎</button><button type="button" class="icon" data-rm="${k}" title="Remove" aria-label="Remove ${esc(f.name || 'food')}">×</button></td></tr>`;
+    return `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${f.servings != null && f.servings !== 1 ? fmt(f.servings,2) + ' × ' : ''}${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${f.time ? `<span class="${f.time >= FAST_AT ? 'bad' : 'note'}" style="margin-right:10px" title="Time eaten${f.time >= FAST_AT ? ' (after 8 pm)' : ''}">${esc(f.time)}</span>` : ''}${fmt(f.calories,0)} kcal</td>
+      <td class="row-btns"><button type="button" class="icon" data-edit="${k}" title="Edit amount, meal or time eaten" aria-label="Edit ${esc(f.name || 'food')}">✎</button><button type="button" class="icon" data-rm="${k}" title="Remove" aria-label="Remove ${esc(f.name || 'food')}">×</button></td></tr>`;
   };
   document.getElementById('eatenList').innerHTML = dayFood.length ?
     `<h2 style="font-size:14px;margin:0 0 6px">Eaten ${esc(label)} <small>${fmt(tot.cal,0)} kcal · ${fmt(tot.pro,0)} g protein${d.profile.calorieTarget ? ' · ' + fmt(d.profile.calorieTarget - tot.cal,0) + ' kcal left' : ''}</small></h2>
@@ -818,8 +834,17 @@ function sizeFoodList() {
 addEventListener('resize', () => base && sizeFoodList());
 
 // One entry per food per day; "servings" scales its numbers (0.5 = half a serving)
-function entryFor(food, n, meal, id) {
-  const e = { id: id || newId('e'), date: logDay(), meal: meal || libMeal.value, name: food.name };
+// Time eaten: now, unless you're logging an earlier meal (breakfast after 11, lunch after 3, or another day),
+// then a typical time for that meal. Edit it in the Eaten list if it's off.
+const MEAL_TIME = { Breakfast: ['11:00', '08:00'], Lunch: ['15:00', '12:30'], Dinner: [null, '18:30'], Snack: [null, null] };
+function timeEaten(meal) {
+  const now = new Date().toTimeString().slice(0, 5), [until, typical] = MEAL_TIME[meal] || [null, null];
+  if (logDay() !== today()) return typical;
+  return until && now >= until ? typical : now;
+}
+function entryFor(food, n, meal, id, keepTime) {
+  const m = meal || libMeal.value, e = { id: id || newId('e'), date: logDay(), meal: m, name: food.name };
+  const tm = keepTime !== undefined ? keepTime : timeEaten(m); if (tm) e.time = tm;
   if (food.serving) e.serving = food.serving;
   e.servings = Math.round(n * 100) / 100;
   for (const k of ['calories','protein','carbs','fat']) if (food[k] != null) e[k] = Math.round(food[k] * n * 10) / 10;
@@ -831,7 +856,7 @@ function setServings(food, n) {
     .reduce((a, f) => a + (f.servings ?? 1), 0);
   const want = Math.max(0, (+n || 0) - fromFile);
   l.food = (l.food||[]).filter(f => !(f.libId === food.id && f.date === day));
-  if (want > 0) l.food.push(entryFor(food, want, mine[0]?.meal, mine[0]?.id));
+  if (want > 0) l.food.push(entryFor(food, want, mine[0]?.meal, mine[0]?.id, mine[0] ? (mine[0].time || null) : undefined));
   saveLocal(l);
 }
 function currentServings(id) { return merged().food.filter(f => f.libId === id && f.date === logDay()).reduce((a, f) => a + (f.servings ?? 1), 0); }
@@ -889,10 +914,10 @@ eatenEl.addEventListener('click', e => {
   else if (t.dataset.estep) {
     const i = document.getElementById('editServ'); i.value = Math.max(0.25, Math.round(((+i.value || 1) + +t.dataset.estep) * 4) / 4); i.dispatchEvent(new Event('input', { bubbles: true }));
   } else if (t.dataset.esave) {
-    const k = t.dataset.esave, f = entry(k), servings = Math.max(0.25, Math.round((+document.getElementById('editServ').value || 1) * 100) / 100), meal = document.getElementById('editMeal').value;
+    const k = t.dataset.esave, f = entry(k), servings = Math.max(0.25, Math.round((+document.getElementById('editServ').value || 1) * 100) / 100), meal = document.getElementById('editMeal').value, time = document.getElementById('editTime').value;
     changeEntry(k, (l, mine) => {
-      if (mine) Object.assign(mine, editedEntry(mine, { servings, meal }));
-      else { const orig = (l.foodEdits ||= {})[k] || {}; l.foodEdits[k] = { ...orig, servings, meal }; }
+      if (mine) { Object.assign(mine, editedEntry(mine, { servings, meal, time })); if (!time) delete mine.time; }
+      else { const orig = (l.foodEdits ||= {})[k] || {}; l.foodEdits[k] = { ...orig, servings, meal, time }; }
     });
     editingKey = null; render();
   } else if (t.dataset.rm) {
