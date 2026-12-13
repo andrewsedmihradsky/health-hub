@@ -41,6 +41,10 @@
   .habits td.cell { text-align: center; cursor: pointer; user-select: none; width: 30px; }
   .dot { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
   .dot.on { background: var(--accent); border-color: var(--accent); }
+  .habit-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .habit-list label { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .habit-list input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
+  .habit-list label.on { background: var(--accent-soft); }
   form.log { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
   label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
   input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
@@ -59,6 +63,11 @@
 </header>
 
 <main>
+  <section class="card" id="habitsCard">
+    <h2>Today’s habits <small id="habitCount"></small></h2>
+    <div id="habitList" class="habit-list"></div>
+  </section>
+
   <section class="card" id="glance">
     <h2>At a glance</h2>
     <div class="tiles" id="glanceTiles"></div>
@@ -92,17 +101,13 @@
     </div>
   </section>
 
-  <section class="card half">
+  <section class="card">
     <h2>Exercise <small>minutes per week, by week starting</small></h2>
     <div id="exEmpty"></div>
     <div class="chart-wrap"><canvas id="exChart"></canvas></div>
     <table id="exTable"></table>
   </section>
 
-  <section class="card half">
-    <h2>Habits <small>last 14 days · tap to toggle</small></h2>
-    <div class="habits"><table id="habitTable"></table></div>
-  </section>
 
   <section class="card">
     <h2>Health numbers</h2>
@@ -287,12 +292,13 @@ function render() {
     { type: 'bar', label: 'Light', data: d30.map(x => byDay[x] ? (byDay[x].sleepMin - byDay[x].deepMin - (byDay[x].remMin||0))/60 : null), backgroundColor: css('--line'), stack: 's' } ] },
     options: { ...opts('Sleep (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
 
-  // Habits
-  const hd = lastNDays(14);
-  document.getElementById('habitTable').innerHTML =
-    '<tr><th>Habit</th>' + hd.map(x => `<th style="text-align:center">${+x.slice(8)}</th>`).join('') + '</tr>' +
-    d.habits.list.map(h => `<tr><td>${h}</td>` + hd.map(x =>
-      `<td class="cell" data-day="${x}" data-habit="${h.replace(/"/g,'&quot;')}"><span class="dot ${(d.habits.log[x]||[]).includes(h) ? 'on' : ''}"></span></td>`).join('') + '</tr>').join('');
+  // Habits (today only)
+  const doneToday = d.habits.log[t] || [];
+  document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} done`;
+  document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
+    const on = doneToday.includes(h);
+    return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''}>${h}</label>`;
+  }).join('');
 
   // Vitals
   const V = d.vitals, lastOf = k => [...V].reverse().find(v => v[k] != null);
@@ -309,13 +315,13 @@ function render() {
   document.getElementById('localNote').textContent = n ? `${n} change(s) saved only in this browser — copy them into data.json to keep them.` : '';
 }
 
-// Habit toggles
-document.getElementById('habitTable').addEventListener('click', e => {
-  const c = e.target.closest('td.cell'); if (!c) return;
-  const day = c.dataset.day, h = c.dataset.habit, l = loadLocal(), d = merged();
+// Habit toggles (today)
+document.getElementById('habitList').addEventListener('change', e => {
+  const h = e.target.dataset.habit; if (!h) return;
+  const day = today(), l = loadLocal(), d = merged();
   l.habitLog = l.habitLog || {};
   const cur = new Set(l.habitLog[day] ?? d.habits.log[day] ?? []);
-  cur.has(h) ? cur.delete(h) : cur.add(h);
+  e.target.checked ? cur.add(h) : cur.delete(h);
   l.habitLog[day] = [...cur]; saveLocal(l); render();
 });
 
