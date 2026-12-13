@@ -1559,6 +1559,23 @@
       "deepMin": 53,
       "remMin": 159,
       "restingHR": 52
+    },
+    {
+      "date": "2026-12-13",
+      "sleepMin": 333,
+      "deepMin": 37,
+      "remMin": 89,
+      "awakeMin": 54,
+      "wakeups": 12,
+      "bedtime": "00:47",
+      "wakeTime": "07:14",
+      "regularity": 89,
+      "sleepTags": [
+        "Ate late",
+        "Late screen time"
+      ],
+      "wakeMood": "Sleepy",
+      "sleepSource": "zepp-screenshot"
     }
   ],
   "foodLibrary": [

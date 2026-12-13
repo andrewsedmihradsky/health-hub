@@ -83,6 +83,12 @@
   button.small { padding: 5px 11px; font-size: 13px; }
   button.icon { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 18px; line-height: 1; }
   .eaten { margin-top: 14px; font-size: 14px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .chip { font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
+  .chip.mood { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .sleep-table { margin-top: 12px; overflow-x: auto; }
+  .sleep-table td, .sleep-table th { white-space: nowrap; }
+  .sleep-table td.tags { color: var(--muted); font-size: 13px; }
   .eaten table td:last-child { width: 30px; text-align: right; }
 </style>
 </head>
@@ -110,6 +116,16 @@
     <div id="habitList" class="habit-list"></div>
   </section>
 
+  <section class="card" id="sleepCard">
+    <h2>Sleep <small id="sleepSub">last night · from your Amazfit watch</small></h2>
+    <div class="tiles" id="sleepTiles"></div>
+    <div class="chips" id="sleepChips"></div>
+    <div class="tiles" id="sleepWeekTiles" style="margin-top:12px"></div>
+    <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
+    <div class="sleep-table"><table id="sleepTable"></table></div>
+    <div class="note" style="margin-top:8px">To log a night, send Claude a screenshot of your Zepp sleep screen in the Health Hub chat. Goal: 7+ hours asleep.</div>
+  </section>
+
   <section class="card" id="glance">
     <h2>At a glance</h2>
     <div class="tiles" id="glanceTiles"></div>
@@ -134,13 +150,10 @@
   </section>
 
   <section class="card">
-    <h2>Steps &amp; sleep <small>last 30 days · from your Amazfit watch</small></h2>
+    <h2>Steps <small>last 30 days · from your Amazfit watch</small></h2>
     <div class="tiles" id="dailyTiles"></div>
     <div id="dailyEmpty"></div>
-    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
-      <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
-      <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
-    </div>
+    <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
   </section>
 
   <section class="card">
@@ -335,19 +348,13 @@ function render() {
   const lastHR = [...D].reverse().find(x => x.restingHR);
   document.getElementById('dailyTiles').innerHTML =
     tile('Avg steps', avg('steps') != null ? fmt(avg('steps'),0) : '—', 'last 7 days', avg('steps') >= 7000 ? 'good' : '') +
-    tile('Avg sleep', hm(avg('sleepMin')), 'last 7 days', avg('sleepMin') >= 420 ? 'good' : avg('sleepMin') != null ? 'bad' : '') +
-    tile('Deep + REM', hm(avg('deepMin') != null ? avg('deepMin') + (avg('remMin')||0) : null), 'avg per night') +
     tile('Resting HR', lastHR ? lastHR.restingHR + ' bpm' : '—', 'overnight low, est.');
   document.getElementById('dailyEmpty').innerHTML = D.length ? '' : '<div class="empty">No watch data yet. Send your Zepp export to Claude to add it.</div>';
   const opts = (title) => ({ maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, title: { display: true, text: title } }, scales: { y: { beginAtZero: true } } });
   chart('stepsChart', { data: { labels: d30.map(x => x.slice(5)), datasets: [
     { type: 'bar', label: 'Steps', data: d30.map(x => byDay[x]?.steps ?? null), backgroundColor: css('--accent'), borderRadius: 3 },
     { type: 'line', label: '7,000 steps', data: d30.map(() => 7000), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] }, options: opts('Steps') });
-  chart('sleepChart', { data: { labels: d30.map(x => x.slice(5)), datasets: [
-    { type: 'bar', label: 'Deep', data: d30.map(x => byDay[x] ? byDay[x].deepMin/60 : null), backgroundColor: css('--accent'), stack: 's' },
-    { type: 'bar', label: 'REM', data: d30.map(x => byDay[x] ? (byDay[x].remMin||0)/60 : null), backgroundColor: '#7fb8d6', stack: 's' },
-    { type: 'bar', label: 'Light', data: d30.map(x => byDay[x] ? (byDay[x].sleepMin - byDay[x].deepMin - (byDay[x].remMin||0))/60 : null), backgroundColor: css('--line'), stack: 's' } ] },
-    options: { ...opts('Sleep (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+  renderSleep(D, byDay, hm, opts);
 
   // Habits (today only)
   const doneToday = d.habits.log[t] || [];
@@ -372,6 +379,47 @@ function render() {
 
   const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
   document.getElementById('localNote').textContent = n ? `${n} change(s) saved only in this browser — copy them into data.json to keep them.` : '';
+}
+
+// ---------- Sleep ----------
+function renderSleep(D, byDay, hm, opts) {
+  const nights = D.filter(x => x.sleepMin != null), last = nights.at(-1);
+  const ok = m => m >= 420 ? 'good' : 'bad';
+  document.getElementById('sleepSub').textContent = last ? `night ending ${last.date} · from your Amazfit watch` : 'from your Amazfit watch';
+  const pct = (m, tot) => m != null && tot ? ` (${Math.round(m / tot * 100)}%)` : '';
+  document.getElementById('sleepTiles').innerHTML = last ?
+    tile('Asleep', hm(last.sleepMin), last.bedtime ? `${last.bedtime} → ${last.wakeTime}` : 'goal 7h+', ok(last.sleepMin)) +
+    tile('Deep', hm(last.deepMin), 'deep sleep' + pct(last.deepMin, last.sleepMin)) +
+    tile('REM', hm(last.remMin), 'REM sleep' + pct(last.remMin, last.sleepMin)) +
+    tile('Awake', last.awakeMin != null ? hm(last.awakeMin) : '—', last.wakeups != null ? `${last.wakeups} wake-ups` : '', last.awakeMin >= 30 || last.wakeups >= 8 ? 'bad' : '') +
+    (last.regularity != null ? tile('Regularity', last.regularity + '%', 'consistent timing', last.regularity >= 80 ? 'good' : '') : '')
+    : '<div class="empty">No sleep logged yet.</div>';
+  document.getElementById('sleepChips').innerHTML = last ? [
+    ...(last.sleepTags || []).map(t => `<span class="chip">${esc(t)}</span>`),
+    last.wakeMood ? `<span class="chip mood">Woke up: ${esc(last.wakeMood)}</span>` : ''].join('') : '';
+
+  const n7 = lastNDays(7).map(x => byDay[x]).filter(x => x && x.sleepMin != null);
+  const av = k => { const v = n7.map(x => x[k]).filter(v => v != null); return v.length ? sum(v) / v.length : null; };
+  const short = n7.filter(x => x.sleepMin < 420).length;
+  document.getElementById('sleepWeekTiles').innerHTML =
+    tile('7-night avg', hm(av('sleepMin')), `${n7.length} nights logged`, av('sleepMin') != null ? ok(av('sleepMin')) : '') +
+    tile('Nights under 7h', `${short}/${n7.length}`, 'last 7 nights', short > 3 ? 'bad' : '') +
+    tile('Avg deep', hm(av('deepMin')), 'per night') +
+    tile('Avg REM', hm(av('remMin')), 'per night');
+
+  const d14 = lastNDays(14), h = (x, k) => byDay[x] && byDay[x].sleepMin != null ? (byDay[x][k] || 0) / 60 : null;
+  chart('sleepChart', { data: { labels: d14.map(x => x.slice(5)), datasets: [
+    { type: 'bar', label: 'Deep', data: d14.map(x => h(x, 'deepMin')), backgroundColor: css('--accent'), stack: 's' },
+    { type: 'bar', label: 'REM', data: d14.map(x => h(x, 'remMin')), backgroundColor: '#7fb8d6', stack: 's' },
+    { type: 'bar', label: 'Light', data: d14.map(x => byDay[x] && byDay[x].sleepMin != null ? (byDay[x].sleepMin - (byDay[x].deepMin||0) - (byDay[x].remMin||0)) / 60 : null), backgroundColor: css('--line'), stack: 's' },
+    { type: 'bar', label: 'Awake', data: d14.map(x => h(x, 'awakeMin') || null), backgroundColor: css('--warn'), stack: 's' },
+    { type: 'line', label: '7 h goal', data: d14.map(() => 7), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
+    options: { ...opts('Sleep, last 14 nights (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+
+  const recent = nights.slice(-7).reverse();
+  document.getElementById('sleepTable').innerHTML = recent.length ?
+    '<tr><th>Night</th><th>Asleep</th><th>Bed → wake</th><th>Wakes</th><th>Notes</th></tr>' + recent.map(x =>
+      `<tr><td>${x.date.slice(5)}</td><td class="${ok(x.sleepMin)}">${hm(x.sleepMin)}</td><td>${x.bedtime ? x.bedtime + ' → ' + x.wakeTime : '—'}</td><td>${x.wakeups ?? '—'}</td><td class="tags">${esc([...(x.sleepTags||[]), x.wakeMood ? 'woke ' + x.wakeMood.toLowerCase() : ''].filter(Boolean).join(' · '))}</td></tr>`).join('') : '';
 }
 
 // Habit toggles (today)

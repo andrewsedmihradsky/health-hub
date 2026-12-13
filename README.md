@@ -12,6 +12,8 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 - **Food library:** Search your saved foods on the page and tick one to add it to the chosen date and meal (**+1** adds another serving). New foods are added by telling Claude in chat what you ate (text or photos); Claude adds them to `data.json`.
 - **From Lose It:** Export your data and ask Claude to convert it into `data.json` entries.
 
+- **Sleep:** Send Claude a screenshot of the Zepp sleep screen in the Health Hub chat; Claude adds the night to `daily` (dated by the morning you woke up).
+
 ## Rules
 
 - Workouts shorter than 10 minutes are never included (filtered on import and on the page).
@@ -24,6 +26,7 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 "exercise": [{ "date": "2026-12-12", "type": "Walk", "minutes": 30 }]
 "vitals":   [{ "date": "2026-12-12", "systolic": 120, "diastolic": 80, "restingHR": 62, "waistCm": 110 }]
 "foodLibrary": [{ "id": "milk-2pct-cup", "name": "2% milk", "serving": "1 cup (250 ml)", "calories": 130, "protein": 9, "carbs": 12, "fat": 5 }]
+"daily":    [{ "date": "2026-12-13", "sleepMin": 333, "deepMin": 37, "remMin": 89, "awakeMin": 54, "wakeups": 12, "bedtime": "00:47", "wakeTime": "07:14", "regularity": 89, "sleepTags": ["Ate late"], "wakeMood": "Sleepy" }]
 "habits":   { "list": ["..."], "log": { "2026-12-12": ["Logged all food"] } }
 ```
 
