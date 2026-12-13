@@ -182,7 +182,6 @@
         <h3>Fade alarm <small>last 7 days vs what keeps you on track</small></h3>
         <div id="fadeBox"></div>
         <div class="meters" id="fadeMeters"></div>
-        <div class="chart-wrap" style="height:150px"><canvas id="fadeChart"></canvas></div>
       </div>
       <div>
         <h3>This month’s challenge</h3>
@@ -577,12 +576,6 @@ function renderTrack(d) {
     const tg = Math.max(1, Math.round(m.target * e.scale)), f = Math.min(1, e.v[m.k] / tg);
     return `<div class="meter" title="${m.hint || ''}"><span>${m.label}</span><div class="bar"><div style="width:${Math.max(f * 100, 3)}%;background:${col(f)}"></div></div><span class="n">${e.v[m.k]} / ${tg}</span></div>`;
   }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started. Full week: 6 full food days (breakfast, lunch and dinner), 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
-  const ends = Array.from({ length: 8 }, (_, i) => addDays(t, -7 * (7 - i))).filter(x => x >= p.startDate);
-  const scores = ends.map(x => engagement(d, x).score);
-  chart('fadeChart', { data: { labels: ends.map(x => x === t ? 'this week' : 'wk to ' + x.slice(5)), datasets: [
-    { type: 'bar', label: 'Weekly score', data: scores, backgroundColor: scores.map(s => col((s ?? 0) / 100)), borderRadius: 4, maxBarThickness: 48 },
-    { type: 'line', label: 'On track (80)', data: ends.map(() => 80), borderColor: css('--muted'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } } });
   // Monthly challenge
   const mo = t.slice(0, 7), ch = (d.challenges || []).find(c => c.month === mo);
   const mStart = mo + '-01', mEnd = addDays(addDays(mStart, 32).slice(0, 7) + '-01', -1);
