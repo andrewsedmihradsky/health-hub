@@ -285,6 +285,9 @@ const STEP_GOAL = 10000;
 const charts = {};
 let base = null;
 
+const MAIN_MEALS = ['Breakfast', 'Lunch', 'Dinner'];
+function mealsByDay(food) { const m = {}; for (const f of food) (m[f.date] ||= new Set()).add(f.meal); return m; }
+function fullFoodDays(food) { const m = mealsByDay(food); return new Set(Object.keys(m).filter(x => MAIN_MEALS.every(k => m[x].has(k)))); }
 function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } }
 function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); } catch {} }
 
@@ -316,8 +319,8 @@ function merged() {
   // 30 EXC is done for a day if it was ticked, or if a single workout that day lasted 30+ minutes (e.g. from Zepp)
   d.autoExercise = new Set(d.exercise.filter(e => (+e.minutes||0) >= 30).map(e => e.date));
   for (const day of d.autoExercise) { const cur = d.habits.log[day] || []; if (!cur.includes(EXC)) d.habits.log[day] = [...cur, EXC]; }
-  // Log Food is automatic: done on any day with food logged (no ticking needed)
-  d.autoFood = new Set(d.food.map(f => f.date));
+  // Log Food is automatic: done only on days with breakfast, lunch AND dinner logged (snacks don't count toward it)
+  d.autoFood = fullFoodDays(d.food);
   for (const day of Object.keys(d.habits.log)) d.habits.log[day] = d.habits.log[day].filter(h => h !== LOGF);
   for (const day of d.autoFood) d.habits.log[day] = [...(d.habits.log[day] || []), LOGF];
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
@@ -438,8 +441,9 @@ function render() {
   document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} habits done`;
   document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
     const on = doneToday.includes(h), food = h === LOGF, auto = food || (h === EXC && d.autoExercise.has(t));
-    const tip = food ? (on ? 'Ticked automatically: you’ve logged food today' : 'Ticks itself when you log food today') : auto ? 'Ticked by your 30+ minute workout today' : '';
-    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ' <span class="note" style="font-weight:400;font-size:11px">auto</span>' : ''}</label>`;
+    const have = mealsByDay(d.food)[t] || new Set(), missing = MAIN_MEALS.filter(k => !have.has(k));
+    const tip = food ? (on ? 'Ticked automatically: breakfast, lunch and dinner all logged' : 'Ticks itself once breakfast, lunch and dinner are logged. Still to log: ' + missing.join(', ').toLowerCase()) : auto ? 'Ticked by your 30+ minute workout today' : '';
+    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : MAIN_MEALS.map(k => have.has(k) ? '✓' + k[0] : '·' + k[0]).join(' ')}</span>` : ''}</label>`;
   }).join('');
 
   renderWeight(d);
@@ -503,15 +507,14 @@ function trendSeries(d) {
   return out;
 }
 const TRACK = [ // what "on track" looks like in a week
-  { k: 'food', label: 'Food logged', target: 6, unit: 'days' },
+  { k: 'food', label: 'Full food days', target: 6, unit: 'days', hint: 'breakfast, lunch and dinner logged' },
   { k: 'weigh', label: 'Weigh-ins', target: 3, unit: '' },
   { k: 'move', label: 'Workouts', target: 3, unit: '' },
   { k: 'habits', label: 'Habit days', target: 5, unit: 'days', hint: '3+ habits ticked' }];
 function engagement(d, end) { // the 7 days ending on `end`, counting only days since the start date
   const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6)).filter(x => x >= d.profile.startDate && x <= today());
-  const foodDays = new Set(d.food.map(f => f.date));
   const v = {
-    food: days.filter(x => foodDays.has(x) || (d.habits.log[x] || []).includes('Log Food')).length,
+    food: days.filter(x => d.autoFood.has(x)).length,
     weigh: d.weights.filter(w => days.includes(w.date)).length,
     move: d.exercise.filter(e => days.includes(e.date)).length,
     habits: days.filter(x => (d.habits.log[x] || []).length >= 3).length };
@@ -522,9 +525,9 @@ const level = s => s == null ? '' : s >= 80 ? 'ok' : s >= 60 ? 'watch' : 'slip';
 function monthMetric(d, metric, a, b) {
   const days = []; for (let x = a; x <= b; x = addDays(x, 1)) days.push(x);
   const dr = drinksByDay(d), cal = caloriesByDay(d), byDay = Object.fromEntries(d.daily.map(x => [x.date, x])), p = d.profile;
-  const ex = d.exercise.filter(e => e.date >= a && e.date <= b), foodDays = new Set(d.food.map(f => f.date));
+  const ex = d.exercise.filter(e => e.date >= a && e.date <= b);
   const M = {
-    foodDays: () => days.filter(x => foodDays.has(x) || (d.habits.log[x] || []).includes('Log Food')).length,
+    foodDays: () => days.filter(x => d.autoFood.has(x)).length,
     workouts: () => ex.length,
     rides: () => ex.filter(e => /bike|cycl|ride/i.test(e.type || '')).length,
     strength: () => ex.filter(e => /strength|weight|kettlebell/i.test(e.type || '')).length,
@@ -551,7 +554,7 @@ function renderTrack(d) {
   document.getElementById('fadeMeters').innerHTML = TRACK.map(m => {
     const tg = Math.max(1, Math.round(m.target * e.scale)), f = Math.min(1, e.v[m.k] / tg);
     return `<div class="meter" title="${m.hint || ''}"><span>${m.label}</span><div class="bar"><div style="width:${Math.max(f * 100, 3)}%;background:${col(f)}"></div></div><span class="n">${e.v[m.k]} / ${tg}</span></div>`;
-  }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started. Full week: food 6 days, 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
+  }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started. Full week: 6 full food days (breakfast, lunch and dinner), 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
   const ends = Array.from({ length: 8 }, (_, i) => addDays(t, -7 * (7 - i))).filter(x => x >= p.startDate);
   const scores = ends.map(x => engagement(d, x).score);
   chart('fadeChart', { data: { labels: ends.map(x => x === t ? 'this week' : 'wk to ' + x.slice(5)), datasets: [

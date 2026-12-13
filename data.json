@@ -1686,7 +1686,7 @@
       "title": "Log your food on 15 days before New Year’s",
       "metric": "foodDays",
       "target": 15,
-      "why": "Logging is the habit that fades first. Holidays included, roughly is fine."
+      "why": "A day counts when breakfast, lunch and dinner are all logged. Holidays included; rough is fine."
     },
     {
       "month": "2027-01",
