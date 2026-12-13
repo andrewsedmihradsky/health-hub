@@ -278,7 +278,7 @@ const DEFAULT_FOODS = [
   {"id": "red-delicious-apple", "name": "Red Delicious apple", "serving": "1 medium (~180 g)", "calories": 95, "protein": 0.5, "carbs": 25, "fat": 0.3},
   {"id": "coke-zero-can", "name": "Coke Zero", "serving": "1 can (355 ml)", "calories": 0, "protein": 0, "carbs": 0, "fat": 0}
 ];
-const EXC = '30 EXC', LOGF = 'Log Food';
+const EXC = '30 EXC', LOGF = 'Log Food', PRO = '160 PRO';
 // Colour-blind-safe palette (Okabe-Ito) used for every chart
 const CB = { blue: '#0072B2', sky: '#56B4E9', yellow: '#F0E442', vermillion: '#D55E00', orange: '#E69F00' };
 const STEP_GOAL = 10000;
@@ -323,6 +323,12 @@ function merged() {
   d.autoFood = fullFoodDays(d.food);
   for (const day of Object.keys(d.habits.log)) d.habits.log[day] = d.habits.log[day].filter(h => h !== LOGF);
   for (const day of d.autoFood) d.habits.log[day] = [...(d.habits.log[day] || []), LOGF];
+  // 160 PRO is automatic too: done on days your logged protein reaches the protein target
+  const proTarget = d.profile.proteinTargetG || 160, pro = {};
+  for (const f of d.food) pro[f.date] = (pro[f.date] || 0) + (+f.protein || 0);
+  d.proteinByDay = pro;
+  for (const day of Object.keys(d.habits.log)) d.habits.log[day] = d.habits.log[day].filter(h => h !== PRO);
+  for (const [day, g] of Object.entries(pro)) if (g >= proTarget) d.habits.log[day] = [...(d.habits.log[day] || []), PRO];
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
   return d;
 }
@@ -440,10 +446,11 @@ function render() {
   const doneToday = d.habits.log[t] || [];
   document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} habits done`;
   document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
-    const on = doneToday.includes(h), food = h === LOGF, auto = food || (h === EXC && d.autoExercise.has(t));
+    const on = doneToday.includes(h), food = h === LOGF, prot = h === PRO, auto = food || prot || (h === EXC && d.autoExercise.has(t));
+    const gPro = Math.round(d.proteinByDay[t] || 0), tPro = p.proteinTargetG || 160;
     const have = mealsByDay(d.food)[t] || new Set(), missing = MAIN_MEALS.filter(k => !have.has(k));
-    const tip = food ? (on ? 'Ticked automatically: breakfast, lunch and dinner all logged' : 'Ticks itself once breakfast, lunch and dinner are logged. Still to log: ' + missing.join(', ').toLowerCase()) : auto ? 'Ticked by your 30+ minute workout today' : '';
-    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : MAIN_MEALS.map(k => have.has(k) ? '✓' + k[0] : '·' + k[0]).join(' ')}</span>` : ''}</label>`;
+    const tip = prot ? (on ? `Ticked automatically: ${gPro} g protein logged today` : `Ticks itself at ${tPro} g of logged protein. ${tPro - gPro} g to go`) : food ? (on ? 'Ticked automatically: breakfast, lunch and dinner all logged' : 'Ticks itself once breakfast, lunch and dinner are logged. Still to log: ' + missing.join(', ').toLowerCase()) : auto ? 'Ticked by your 30+ minute workout today' : '';
+    return `<label class="${on ? 'on' : ''}" ${tip ? `title="${tip}"` : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}${food ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : MAIN_MEALS.map(k => have.has(k) ? '✓' + k[0] : '·' + k[0]).join(' ')}</span>` : ''}${prot ? ` <span class="note" style="font-weight:400;font-size:11px">${on ? 'auto' : gPro + '/' + tPro + ' g'}</span>` : ''}</label>`;
   }).join('');
 
   renderWeight(d);
@@ -742,7 +749,7 @@ document.getElementById('logForm').addEventListener('submit', e => {
   e.target.reset(); render();
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
-  const d = merged(); delete d.autoExercise; delete d.autoFood; d.food = d.food.map(({ _k, ...f }) => f);
+  const d = merged(); delete d.autoExercise; delete d.autoFood; delete d.proteinByDay; d.food = d.food.map(({ _k, ...f }) => f);
   d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
   const txt = JSON.stringify(d, null, 2);
   try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
