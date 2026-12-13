@@ -3,14 +3,17 @@
     "name": "Andrew",
     "startDate": "2026-12-12",
     "startWeightKg": 123,
-    "goalWeightKg": null,
-    "goalDate": null,
+    "goalWeightKg": 99,
+    "goalDate": "2027-09-24",
     "calorieTarget": null,
     "proteinTargetG": null,
     "exerciseMinutesPerWeekTarget": 150
   },
   "weights": [
-    { "date": "2026-12-12", "kg": 123 }
+    {
+      "date": "2026-12-12",
+      "kg": 123
+    }
   ],
   "food": [],
   "exercise": [],
