@@ -202,13 +202,6 @@
       "kcal": 68
     },
     {
-      "date": "2026-08-04",
-      "type": "Walk",
-      "minutes": 5,
-      "source": "zepp",
-      "kcal": 31
-    },
-    {
       "date": "2026-08-05",
       "type": "Bike ride",
       "minutes": 70,
@@ -345,13 +338,6 @@
       "kcal": 1011
     },
     {
-      "date": "2026-08-30",
-      "type": "Bike ride",
-      "minutes": 5,
-      "source": "zepp",
-      "kcal": 31
-    },
-    {
       "date": "2026-09-10",
       "type": "Workout",
       "minutes": 42,
@@ -476,13 +462,6 @@
       "source": "zepp",
       "km": 24.4,
       "kcal": 679
-    },
-    {
-      "date": "2026-12-03",
-      "type": "Bike ride",
-      "minutes": 6,
-      "source": "zepp",
-      "kcal": 45
     }
   ],
   "habits": {

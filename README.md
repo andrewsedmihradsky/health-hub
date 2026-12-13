@@ -11,6 +11,10 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 - **Quick log:** Add entries on the page. They are saved in your browser only, until you click **Copy updated data.json** and paste the result over `data.json` in GitHub.
 - **From Lose It:** Export your data and ask Claude to convert it into `data.json` entries.
 
+## Rules
+
+- Workouts shorter than 10 minutes are never included (filtered on import and on the page).
+
 ## Entry formats
 
 ```json
