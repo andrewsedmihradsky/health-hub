@@ -1561,5 +1561,15 @@
       "restingHR": 52
     }
   ],
-  "foodLibrary": []
+  "foodLibrary": [
+    {
+      "id": "greek-yogurt-wild-blueberries-vector-breakfast",
+      "name": "Greek yogurt with wild blueberries and Vector cereal",
+      "serving": "1 cup Kirkland Greek yogurt 0% + ½ cup wild blueberries + 1 cup Vector",
+      "calories": 361,
+      "protein": 26.8,
+      "carbs": 57,
+      "fat": 2
+    }
+  ]
 }
