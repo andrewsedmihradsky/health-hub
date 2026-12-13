@@ -109,11 +109,15 @@
   dialog#phoneDlg::backdrop { background: rgba(0,0,0,.5); }
   .qr { background: #fff; border-radius: 10px; padding: 10px; margin: 12px auto; width: fit-content; }
   .qr svg { display: block; width: 220px; height: 220px; }
+  .insights { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+  .insights li b { font-variant-numeric: tabular-nums; }
+  .wk-table { overflow-x: auto; margin-top: 12px; }
+  .wk-table td, .wk-table th { white-space: nowrap; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Health Hub <span id="titleCal" class="title-cal"></span><span id="titleLost" class="title-cal"></span></h1>
+  <h1>Health Hub <span id="titleCal" class="title-cal"></span></h1>
   <p id="subtitle">Loading…</p>
 </header>
 
@@ -128,19 +132,6 @@
     <div class="note" id="libUndo" style="margin-top:8px"></div>
     <div class="food-list" id="foodList"></div>
     <div class="eaten" id="eatenList"></div>
-  </section>
-
-  <section class="card" id="quickLog">
-    <h2>Quick log <small>today’s weight · saved in this browser until you copy it into data.json</small></h2>
-    <form class="log" id="logForm">
-      <label>Weight (kg) <input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="e.g. 122.4" required></label>
-      <button type="submit">Add</button>
-    </form>
-    <div class="row">
-      <button class="ghost" id="copyBtn" type="button">Copy updated data.json</button>
-      <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
-      <span class="note" id="localNote"></span>
-    </div>
   </section>
 
   <section class="card" id="habitsCard">
@@ -201,6 +192,24 @@
     <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
   </section>
 
+
+  <section class="card" id="weightCard">
+    <h2>Weight &amp; your blueprint <small>what’s working, from your own weeks</small></h2>
+    <form class="log" id="logForm" style="margin-bottom:14px">
+      <label>Weight (kg) <input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="e.g. 122.4" required></label>
+      <button type="submit">Add</button>
+    </form>
+    <div class="row">
+      <button class="ghost" id="copyBtn" type="button">Copy updated data.json</button>
+      <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
+      <span class="note" id="localNote"></span>
+    </div>
+    <div class="tiles" id="wTiles" style="margin-top:14px"></div>
+    <h2 style="font-size:14px;margin:18px 0 6px">Your blueprint so far</h2>
+    <ul class="insights" id="wInsights"></ul>
+    <div class="wk-table"><table id="wWeeks"></table></div>
+    <div class="note" style="margin-top:8px">Weeks run from your start date. Weekly change compares the average of each week’s weigh-ins, which smooths out day-to-day water swings.</div>
+  </section>
 </main>
 
 <script>
@@ -265,13 +274,8 @@ function caloriesByDay(d) {
 function render() {
   const d = merged(), p = d.profile, t = today();
   document.getElementById('subtitle').textContent =
-    `${p.name ? p.name + ' · ' : ''}started ${p.startDate} at ${fmt(p.startWeightKg)} kg` + (p.goalWeightKg ? ` · goal ${fmt(p.goalWeightKg)} kg${p.goalDate ? ' by ' + p.goalDate : ''}` : '');
+    `${p.name ? p.name + ' · ' : ''}started ${p.startDate}${p.goalDate ? ' · goal date ' + p.goalDate : ''}`;
 
-  // Weight
-  const W = d.weights, latest = W.at(-1);
-  const weekAgo = W.filter(w => w.date <= addDays(t,-7)).at(-1);
-  const lost = latest ? p.startWeightKg - latest.kg : null;
-  const wk = latest && weekAgo ? weekAgo.kg - latest.kg : null;
   const cal = caloriesByDay(d);
 
   // Weekly summary
@@ -288,25 +292,18 @@ function render() {
     tile('Days on target', onTarget != null ? `${onTarget}/${logged.length}` : '—', p.calorieTarget ? `≤ ${p.calorieTarget} kcal` : 'set calorieTarget') +
     tile('Avg protein', avgPro != null ? fmt(avgPro,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
     tile('Exercise', exMin + ' min', `${ex7.length} sessions · target ${p.exerciseMinutesPerWeekTarget||'—'}`, exMin >= (p.exerciseMinutesPerWeekTarget||Infinity) ? 'good' : '') +
-    tile('Perfect habit days', `${habitDays}/7`, 'all habits checked') +
-    tile('Weight change', wk != null ? (wk >= 0 ? '−' : '+') + fmt(Math.abs(wk))+' kg' : '—', 'vs a week ago', wk > 0 ? 'good' : '');
+    tile('Perfect habit days', `${habitDays}/7`, 'all habits checked');
 
   // At a glance (today)
   const tc = cal[t], tEx = sum(d.exercise.filter(e => e.date === t).map(e => e.minutes));
   const titleCal = document.getElementById('titleCal'), tcal = tc ? tc.cal : 0;
   titleCal.textContent = `${fmt(tcal,0)}${p.calorieTarget ? ' / ' + p.calorieTarget : ''} kcal today`;
   titleCal.className = 'title-cal' + (p.calorieTarget && tcal > p.calorieTarget ? ' over' : '');
-  const titleLost = document.getElementById('titleLost'), sinceLbl = new Date(p.startDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  if (latest && lost != null) {
-    titleLost.textContent = lost >= 0 ? `${fmt(lost)} kg lost since ${sinceLbl}` : `${fmt(-lost)} kg gained since ${sinceLbl}`;
-    titleLost.className = 'title-cal' + (lost < 0 ? ' over' : '');
-  } else titleLost.textContent = '';
   document.getElementById('glanceTiles').innerHTML =
     tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
     tile('Protein today', tc ? fmt(tc.protein,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
     (() => { const done = (d.habits.log[t]||[]).includes(EXC), auto = d.autoExercise.has(t);
-      return tile('Exercise today', done ? '✓ 30 min' : tEx ? tEx + ' min' : '—', auto ? `${tEx} min logged from Zepp` : done ? 'ticked 30 EXC' : 'tick 30 EXC or log a 30+ min workout', done ? 'good' : ''); })() +
-    tile('Latest weight', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '');
+      return tile('Exercise today', done ? '✓ 30 min' : tEx ? tEx + ' min' : '—', auto ? `${tEx} min logged from Zepp` : done ? 'ticked 30 EXC' : 'tick 30 EXC or log a 30+ min workout', done ? 'good' : ''); })();
 
   // Exercise
   const weeks = Array.from({length:8}, (_,i) => addDays(today(), -7*(7-i) - 6));
@@ -359,6 +356,7 @@ function render() {
     return `<label class="${on ? 'on' : ''}" ${auto ? 'title="Ticked by your 30+ minute workout today"' : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}</label>`;
   }).join('');
 
+  renderWeight(d);
   renderLibrary(d);
 
   const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
@@ -405,6 +403,67 @@ function renderSleep(D, byDay, hm, opts) {
   document.getElementById('sleepTable').innerHTML = recent.length ?
     '<tr><th>Night</th><th>Asleep</th><th>Bed → wake</th><th>Wakes</th><th>Notes</th></tr>' + recent.map(x =>
       `<tr><td>${x.date.slice(5)}</td><td class="${ok(x.sleepMin)}">${hm(x.sleepMin)}</td><td>${x.bedtime ? x.bedtime + ' → ' + x.wakeTime : '—'}</td><td>${x.wakeups ?? '—'}</td><td class="tags">${esc([...(x.sleepTags||[]), x.wakeMood ? 'woke ' + x.wakeMood.toLowerCase() : ''].filter(Boolean).join(' · '))}</td></tr>`).join('') : '';
+}
+
+// ---------- Weight & blueprint ----------
+function renderWeight(d) {
+  const p = d.profile, t = today(), start = p.startDate;
+  const W = d.weights.filter(w => w.date >= start), latest = d.weights.at(-1);
+  const startKg = p.startWeightKg ?? W[0]?.kg;
+  const days = Math.round((new Date(t) - new Date(start)) / 864e5), weeksIn = days / 7;
+  const lost = latest && startKg != null ? startKg - latest.kg : null;
+  const perWeek = lost != null && weeksIn >= 1 ? lost / weeksIn : null;
+  const toGo = latest && p.goalWeightKg ? latest.kg - p.goalWeightKg : null;
+  const weeksLeft = p.goalDate ? (new Date(p.goalDate) - new Date(t)) / 864e5 / 7 : null;
+  const need = toGo != null && weeksLeft > 0 ? toGo / weeksLeft : null;
+  document.getElementById('wTiles').innerHTML =
+    tile('Starting weight', startKg != null ? fmt(startKg) + ' kg' : '—', start) +
+    tile('Current weight', latest ? fmt(latest.kg) + ' kg' : '—', latest ? latest.date : '') +
+    tile(lost != null && lost < 0 ? 'Gained so far' : 'Lost so far', lost != null ? fmt(Math.abs(lost)) + ' kg' : '—', `since ${start}`, lost > 0 ? 'good' : lost < 0 ? 'bad' : '') +
+    tile('Avg loss per week', perWeek != null ? fmt(perWeek, 2) + ' kg' : '—', perWeek != null ? `over ${fmt(weeksIn, 1)} weeks` : 'shows after your first week', perWeek > 0 ? 'good' : '') +
+    tile('To goal', toGo != null ? fmt(toGo) + ' kg' : '—', p.goalWeightKg ? `goal ${fmt(p.goalWeightKg)} kg${need != null ? ` · needs ${fmt(need, 2)} kg/week` : ''}` : '', perWeek != null && need != null && perWeek >= need ? 'good' : '');
+
+  // One row per week since the start date
+  const cal = caloriesByDay(d), byDay = Object.fromEntries((d.daily || []).map(x => [x.date, x]));
+  const avgKg = (a, b) => { const v = W.filter(w => w.date >= a && w.date <= b).map(w => w.kg); return v.length ? sum(v) / v.length : null; };
+  const weeks = [];
+  for (let i = 0; addDays(start, 7 * i) <= t; i++) {
+    const a = addDays(start, 7 * i), b = addDays(a, 6), inWk = x => x >= a && x <= b && x <= t, dates = Array.from({ length: 7 }, (_, k) => addDays(a, k)).filter(x => x <= t);
+    const ex = d.exercise.filter(e => inWk(e.date)), steps = dates.map(x => byDay[x]?.steps).filter(v => v != null);
+    weeks.push({ a, b, done: b < t, kg: avgKg(a, b),
+      strength: ex.filter(e => /strength/i.test(e.type || '')).length,
+      exMin: sum(ex.map(e => e.minutes)),
+      walkMin: sum(ex.filter(e => /walk|hike/i.test(e.type || '')).map(e => e.minutes)),
+      calDays: p.calorieTarget ? dates.filter(x => cal[x] && cal[x].cal >= 800 && cal[x].cal <= p.calorieTarget).length : 0,
+      steps: steps.length ? sum(steps) / steps.length : null,
+      fast: dates.filter(x => (d.habits.log[x] || []).includes('8PM FAST')).length });
+  }
+  weeks.forEach((w, i) => { const prev = i ? weeks[i - 1].kg : startKg; w.change = w.kg != null && prev != null ? w.kg - prev : null; });
+  const chg = c => c == null ? '—' : `<span class="${c < 0 ? 'good' : c > 0 ? 'bad' : ''}">${c < 0 ? '−' : c > 0 ? '+' : ''}${fmt(Math.abs(c), 1)} kg</span>`;
+  document.getElementById('wWeeks').innerHTML = weeks.length ? '<tr><th>Week of</th><th>Change</th><th>Strength</th><th>Exercise</th><th>Walking</th><th>On calories</th><th>Avg steps</th><th>8PM fast</th></tr>' +
+    [...weeks].reverse().map(w => `<tr><td>${w.a.slice(5)}${w.done ? '' : ' <span class="note">so far</span>'}</td><td>${chg(w.change)}</td><td>${w.strength}</td><td>${w.exMin} min</td><td>${w.walkMin} min</td><td>${w.calDays} days</td><td>${w.steps != null ? fmt(w.steps, 0) : '—'}</td><td>${w.fast} days</td></tr>`).join('') : '';
+
+  // Blueprint: compare full weeks that had each habit with weeks that didn't
+  const full = weeks.filter(w => w.done && w.change != null);
+  const FACTORS = [
+    ['lifted weights 2+ times', w => w.strength >= 2],
+    ['hit your calorie target 5+ days', w => w.calDays >= 5],
+    ['walked 60+ minutes', w => w.walkMin >= 60],
+    ['averaged 7,000+ steps a day', w => w.steps >= 7000],
+    ['did 150+ minutes of exercise', w => w.exMin >= 150],
+    ['stopped eating at 8 pm on 5+ days', w => w.fast >= 5]];
+  const mean = a => sum(a.map(w => -w.change)) / a.length; // kg lost per week
+  const found = FACTORS.map(([label, test]) => {
+    const yes = full.filter(test), no = full.filter(w => !test(w));
+    return yes.length && no.length ? { label, yes: mean(yes), no: mean(no), ny: yes.length, nn: no.length } : null;
+  }).filter(Boolean).sort((x, y) => (y.yes - y.no) - (x.yes - x.no));
+  const L = v => `${v >= 0 ? 'lost' : 'gained'} <b>${fmt(Math.abs(v), 2)} kg</b>`;
+  let items = found.map(f => `<li>In weeks you <b>${f.label}</b>, you ${L(f.yes)} a week on average, vs ${fmt(Math.abs(f.no), 2)} kg ${f.no >= 0 ? 'lost' : 'gained'} in other weeks <span class="note">(${f.ny} vs ${f.nn} weeks)</span>.</li>`);
+  if (full.length) { const best = full.reduce((a, b) => b.change < a.change ? b : a);
+    items.push(`<li>Your best week so far was the week of <b>${best.a.slice(5)}</b> (${chg(best.change)}): ${best.strength} strength sessions, ${best.calDays} days on calories, ${best.exMin} min of exercise${best.steps != null ? `, ${fmt(best.steps, 0)} steps a day` : ''}.</li>`); }
+  if (found.length) items.push(`<li class="note">Based on ${full.length} full weeks. Patterns get more trustworthy with more weeks.</li>`);
+  else items.push(`<li class="note">${full.length < 2 ? `After ${full.length ? 'a few more' : 'your first few'} full weeks` : 'Once some weeks differ in their habits'}, this will show which habits go with your best weeks of weight loss: lifting, hitting your calories, walking, steps and eating cut-offs. Keep logging your weight a few times a week.</li>`);
+  document.getElementById('wInsights').innerHTML = items.join('');
 }
 
 // Habit toggles (today)
