@@ -150,6 +150,27 @@
       "name": "Red Delicious apple, medium (~180 g)",
       "calories": 95,
       "protein": 0.5
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Breakfast",
+      "name": "Kirkland Signature Greek yogurt, plain 0%",
+      "serving": "1 cup (~240 g)",
+      "calories": 137,
+      "protein": 23,
+      "carbs": 10.4,
+      "fat": 0
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Breakfast",
+      "name": "Great Value wild blueberries, frozen",
+      "serving": "½ cup (~70 g)",
+      "calories": 40,
+      "protein": 0.5,
+      "carbs": 9.7,
+      "fat": 0.2,
+      "estimate": true
     }
   ],
   "exercise": [
@@ -2983,6 +3004,25 @@
       "protein": 2.3,
       "carbs": 13,
       "fat": 0.9,
+      "estimate": true
+    },
+    {
+      "id": "kirkland-greek-yogurt-0-1-cup-240-g",
+      "name": "Kirkland Signature Greek yogurt, plain 0%",
+      "serving": "1 cup (~240 g)",
+      "calories": 137,
+      "protein": 23,
+      "carbs": 10.4,
+      "fat": 0
+    },
+    {
+      "id": "great-value-wild-blueberries-half-cup-70-g",
+      "name": "Great Value wild blueberries, frozen",
+      "serving": "½ cup (~70 g)",
+      "calories": 40,
+      "protein": 0.5,
+      "carbs": 9.7,
+      "fat": 0.2,
       "estimate": true
     }
   ]
