@@ -9,7 +9,7 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 
 - **Goals:** In `data.json`, under `profile`, set `goalWeightKg`, `goalDate`, `calorieTarget` and `proteinTargetG`.
 - **Quick log:** Add entries on the page. They are saved in your browser only, until you click **Copy updated data.json** and paste the result over `data.json` in GitHub.
-- **Food library:** Search your saved foods on the page and tick one to add it to the chosen date and meal (**+1** adds another serving). Add new foods with the form, or find them on Open Food Facts by name or barcode (the **Scan barcode** button appears in Chrome on Android). New foods are saved in your browser until you copy `data.json` back to GitHub.
+- **Food library:** Search your saved foods on the page and tick one to add it to the chosen date and meal (**+1** adds another serving). New foods are added by telling Claude in chat what you ate (text or photos); Claude adds them to `data.json`.
 - **From Lose It:** Export your data and ask Claude to convert it into `data.json` entries.
 
 ## Rules

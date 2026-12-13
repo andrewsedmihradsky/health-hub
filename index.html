@@ -84,17 +84,6 @@
   button.icon { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 18px; line-height: 1; }
   .eaten { margin-top: 14px; font-size: 14px; }
   .eaten table td:last-child { width: 30px; text-align: right; }
-  details.sub { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; }
-  details.sub[open] { padding-bottom: 14px; }
-  details.sub summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 14px; color: var(--accent); }
-  form.addfood { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); align-items: end; }
-  form.addfood .wide { grid-column: span 2; }
-  .off-results { margin-top: 10px; display: grid; gap: 6px; }
-  .off-item { display: flex; gap: 10px; align-items: center; background: var(--bg); border-radius: 10px; padding: 10px 12px; }
-  .off-item .meta { flex: 1; min-width: 0; font-size: 14px; }
-  .off-item .meta small { display: block; color: var(--muted); font-size: 12px; }
-  #scanBox { margin-top: 10px; }
-  #scanBox video { width: 100%; max-width: 420px; border-radius: 10px; background: #000; display: block; }
 </style>
 </head>
 <body>
@@ -114,40 +103,6 @@
     <div class="note" id="libUndo" style="margin-top:8px"></div>
     <div class="food-list" id="foodList"></div>
     <div class="eaten" id="eatenList"></div>
-
-    <details class="sub" id="offBox">
-      <summary>Find a food online (Open Food Facts)</summary>
-      <div class="row" style="margin-top:0">
-        <input type="search" id="offQuery" placeholder="Product name or barcode number" style="flex:1;min-width:180px">
-        <button type="button" id="offBtn">Search</button>
-        <button type="button" class="ghost" id="scanBtn" hidden>Scan barcode</button>
-        <button type="button" class="ghost" id="photoBtn">Take a photo</button>
-        <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
-      </div>
-      <div class="note" style="margin-top:6px">Take a photo of a product’s barcode and its nutrition info is looked up for you.</div>
-      <div id="scanBox" hidden>
-        <video id="scanVideo" playsinline muted></video>
-        <div class="row"><span class="note">Point the camera at the barcode…</span><button type="button" class="ghost small" id="scanStop">Cancel</button></div>
-      </div>
-      <div class="note" id="offStatus" style="margin-top:8px"></div>
-      <div class="off-results" id="offResults"></div>
-    </details>
-
-    <details class="sub" id="addBox">
-      <summary>Add a food to the library</summary>
-      <form class="addfood" id="addFoodForm">
-        <label class="wide">Name <input name="name" required placeholder="e.g. Greek yogurt, plain"></label>
-        <label>Serving <input name="serving" placeholder="e.g. 1 cup, 40 g"></label>
-        <label id="gramsWrap" hidden>Serving size (g) <input name="grams" type="number" step="1" min="1"></label>
-        <label>Calories <input name="calories" type="number" step="1" min="0" required></label>
-        <label>Protein (g) <input name="protein" type="number" step="0.1" min="0"></label>
-        <label>Carbs (g) <input name="carbs" type="number" step="0.1" min="0"></label>
-        <label>Fat (g) <input name="fat" type="number" step="0.1" min="0"></label>
-        <label style="display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" name="logNow" style="width:20px;height:20px;accent-color:var(--accent)"> Also log it now</label>
-        <button type="submit">Save food</button>
-      </form>
-      <div class="note" id="per100Note" style="margin-top:8px"></div>
-    </details>
   </section>
 
   <section class="card" id="habitsCard">
@@ -481,7 +436,7 @@ function renderLibrary(d) {
       <button type="button" class="icon" data-delfood="${esc(f.id)}" title="Delete from library" aria-label="Delete ${esc(f.name)} from library">🗑</button>
       ${c ? `<div class="qty"><button type="button" class="ghost" data-step="-0.5" data-food="${esc(f.id)}" title="Half a serving less">−</button><input type="number" inputmode="decimal" min="0" step="0.25" value="${+c.toFixed(2)}" data-qty="${esc(f.id)}" aria-label="Servings"><button type="button" class="ghost" data-step="0.5" data-food="${esc(f.id)}" title="Half a serving more">+</button><span>servings</span></div>` : ''}
     </div>`;
-  }).join('') : `<div class="empty" style="margin:10px">${q ? 'No foods match “' + esc(q) + '”. Try the online search below, or add it yourself.' : 'Your library is empty. Add a food below.'}</div>`;
+  }).join('') : `<div class="empty" style="margin:10px">${q ? 'No foods match “' + esc(q) + '”. Tell Claude in chat to add it.' : 'Your library is empty. Tell Claude in chat what you ate to add foods.'}</div>`;
 
   const localEntryIds = new Set((local.food||[]).map(f => f.id).filter(Boolean));
   const tot = { cal: sum(dayFood.map(f => f.calories)), pro: sum(dayFood.map(f => f.protein)) };
@@ -556,164 +511,6 @@ document.getElementById('eatenList').addEventListener('click', e => {
 });
 libSearch.addEventListener('input', () => base && renderLibrary(merged()));
 libDate.addEventListener('change', () => base && renderLibrary(merged()));
-
-// Add a food
-const addForm = document.getElementById('addFoodForm'), gramsWrap = document.getElementById('gramsWrap');
-let per100 = null; // nutrition per 100 g from Open Food Facts, used to rescale by serving size
-function applyGrams() {
-  const g = +addForm.grams.value; if (!per100 || !g) return;
-  const s = g / 100;
-  addForm.calories.value = per100.cal != null ? Math.round(per100.cal * s) : '';
-  for (const k of ['protein','carbs','fat']) addForm[k].value = per100[k] != null ? Math.round(per100[k] * s * 10) / 10 : '';
-  addForm.serving.value = `${g} g`;
-}
-addForm.grams.addEventListener('input', applyGrams);
-function resetAddForm() { addForm.reset(); per100 = null; gramsWrap.hidden = true; document.getElementById('per100Note').textContent = ''; }
-addForm.addEventListener('submit', e => {
-  e.preventDefault();
-  const f = new FormData(addForm), food = { id: newId('u'), name: f.get('name').trim() };
-  if (f.get('serving').trim()) food.serving = f.get('serving').trim();
-  for (const k of ['calories','protein','carbs','fat']) { const v = num(f.get(k)); if (v !== undefined) food[k] = v; }
-  const l = loadLocal(); (l.foodLibrary = l.foodLibrary || []).push(food); saveLocal(l);
-  if (f.get('logNow')) logFood(food);
-  resetAddForm(); libSearch.value = ''; render();
-  document.getElementById('per100Note').textContent = `Saved “${food.name}” to your library.`;
-});
-
-// Open Food Facts
-const OFF_FIELDS = 'code,product_name,brands,serving_size,serving_quantity,nutriments';
-const offStatus = document.getElementById('offStatus'), offResults = document.getElementById('offResults');
-let offFound = [];
-function offNormalize(p) {
-  const n = p.nutriments || {};
-  const kcal100 = n['energy-kcal_100g'] ?? (n['energy_100g'] != null ? n['energy_100g'] / 4.184 : null);
-  const kcalServ = n['energy-kcal_serving'] ?? (n['energy_serving'] != null ? n['energy_serving'] / 4.184 : null);
-  const brand = (p.brands || '').split(',')[0].trim();
-  return {
-    name: [brand, (p.product_name || '').trim()].filter(Boolean).join(' – ') || 'Unnamed product',
-    servingText: p.serving_size || '', servingG: +p.serving_quantity || null,
-    per100: kcal100 != null ? { cal: kcal100, protein: n.proteins_100g, carbs: n.carbohydrates_100g, fat: n.fat_100g } : null,
-    perServ: kcalServ != null ? { cal: kcalServ, protein: n.proteins_serving, carbs: n.carbohydrates_serving, fat: n.fat_serving } : null
-  };
-}
-async function offFetch(q) {
-  if (/^\d{8,14}$/.test(q)) {
-    const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${OFF_FIELDS}`);
-    const j = await r.json(); return j.status === 1 && j.product ? [j.product] : [];
-  }
-  try {
-    const r = await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`);
-    if (!r.ok) throw new Error(r.status);
-    return (await r.json()).products || [];
-  } catch {
-    const r = await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=24&fields=${OFF_FIELDS}`);
-    return (await r.json()).hits || [];
-  }
-}
-async function offSearch(q, autoPick = false) {
-  q = q.trim(); if (!q) return;
-  offStatus.textContent = 'Searching Open Food Facts…'; offResults.innerHTML = '';
-  try {
-    offFound = (await offFetch(q)).map(offNormalize).filter(x => x.per100 || x.perServ);
-    offStatus.textContent = offFound.length ? `${offFound.length} result(s). Pick one to check the numbers before saving.` : 'Nothing found. Try fewer words, or add the food yourself below.';
-    offResults.innerHTML = offFound.map((x, i) => {
-      const v = x.perServ && x.servingText ? x.perServ : x.per100, per = v === x.perServ ? `per serving (${x.servingText})` : 'per 100 g';
-      return `<div class="off-item"><div class="meta">${esc(x.name)}<small>${per}: ${fmt(v.cal,0)} kcal${v.protein != null ? ' · ' + fmt(v.protein) + ' g protein' : ''}</small></div>
-        <button type="button" class="small" data-pick="${i}">Use this</button></div>`;
-    }).join('');
-    if (autoPick && offFound.length === 1) { pickOff(0); offStatus.textContent = `Found ${offFound[0].name} (barcode ${q}). Check the numbers in the form below, then tap Save food.`; }
-    else if (autoPick && !offFound.length) offStatus.textContent = `Barcode ${q} isn’t in Open Food Facts yet. Add the food yourself below, using the label.`;
-  } catch { offStatus.textContent = 'Could not reach Open Food Facts. Check your connection and try again.'; }
-}
-document.getElementById('offBtn').addEventListener('click', () => offSearch(document.getElementById('offQuery').value));
-document.getElementById('offQuery').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); offSearch(e.target.value); } });
-offResults.addEventListener('click', e => {
-  const b = e.target.closest('[data-pick]'); if (b) pickOff(+b.dataset.pick);
-});
-function pickOff(i) {
-  const x = offFound[i]; resetAddForm();
-  addForm.name.value = x.name;
-  if (x.per100) {
-    per100 = x.per100; gramsWrap.hidden = false;
-    addForm.grams.value = x.servingG || 100; applyGrams();
-    if (x.servingText && x.servingG) addForm.serving.value = x.servingText;
-    document.getElementById('per100Note').textContent = 'Change the serving size (g) and the numbers update. Check them against the label before saving.';
-  } else {
-    const v = x.perServ; addForm.serving.value = x.servingText;
-    addForm.calories.value = Math.round(v.cal);
-    for (const k of ['protein','carbs','fat']) addForm[k].value = v[k] != null ? Math.round(v[k] * 10) / 10 : '';
-  }
-  document.getElementById('addBox').open = true;
-  document.getElementById('addBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-// Barcode scanning (Chrome on Android supports this; elsewhere, type the barcode number)
-const scanBtn = document.getElementById('scanBtn'), scanBox = document.getElementById('scanBox'), scanVideo = document.getElementById('scanVideo');
-let scanStream = null, scanTimer = null;
-function stopScan() { clearInterval(scanTimer); scanStream?.getTracks().forEach(t => t.stop()); scanStream = null; scanBox.hidden = true; }
-if ('BarcodeDetector' in window && navigator.mediaDevices?.getUserMedia) {
-  scanBtn.hidden = false;
-  scanBtn.addEventListener('click', async () => {
-    try {
-      const det = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e'] });
-      scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      scanVideo.srcObject = scanStream; await scanVideo.play(); scanBox.hidden = false;
-      scanTimer = setInterval(async () => {
-        try {
-          const codes = await det.detect(scanVideo);
-          if (codes.length) { const c = codes[0].rawValue; stopScan(); document.getElementById('offQuery').value = c; offSearch(c, true); }
-        } catch {}
-      }, 300);
-    } catch { stopScan(); offStatus.textContent = 'Camera not available. Type the barcode number into the search box instead.'; }
-  });
-  document.getElementById('scanStop').addEventListener('click', stopScan);
-}
-
-// Barcode from a photo: the phone's own barcode reader where there is one, otherwise the ZXing library
-const photoInput = document.getElementById('photoInput');
-document.getElementById('photoBtn').addEventListener('click', () => { photoInput.value = ''; photoInput.click(); });
-let zxingLoad = null;
-function loadZxing() {
-  return zxingLoad ??= new Promise((ok, fail) => {
-    const s = document.createElement('script');
-    s.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
-    s.onload = () => ok(window.ZXing); s.onerror = () => { zxingLoad = null; fail(); };
-    document.head.appendChild(s);
-  });
-}
-async function photoToCanvas(file, maxSide) {
-  const img = await createImageBitmap(file);
-  const k = Math.min(1, maxSide / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
-}
-async function readBarcode(file) {
-  if ('BarcodeDetector' in window) {
-    try {
-      const det = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e'] });
-      const codes = await det.detect(await photoToCanvas(file, 2000));
-      if (codes.length) return codes[0].rawValue;
-    } catch {}
-  }
-  const ZX = await loadZxing();
-  const hints = new Map([[ZX.DecodeHintType.POSSIBLE_FORMATS, [ZX.BarcodeFormat.EAN_13, ZX.BarcodeFormat.EAN_8, ZX.BarcodeFormat.UPC_A, ZX.BarcodeFormat.UPC_E]], [ZX.DecodeHintType.TRY_HARDER, true]]);
-  const reader = new ZX.BrowserMultiFormatReader(hints);
-  for (const side of [1200, 2000, 800]) {
-    try { return (await reader.decodeFromImageUrl((await photoToCanvas(file, side)).toDataURL('image/jpeg', 0.92))).getText(); } catch {}
-  }
-  return null;
-}
-photoInput.addEventListener('change', async () => {
-  const file = photoInput.files[0]; if (!file) return;
-  document.getElementById('offBox').open = true;
-  offResults.innerHTML = ''; offStatus.textContent = 'Reading the barcode in your photo…';
-  try {
-    const code = await readBarcode(file);
-    if (!code) { offStatus.textContent = 'Couldn’t find a barcode in that photo. Try again closer up, with the barcode flat and well lit, or type its number into the search box.'; return; }
-    document.getElementById('offQuery').value = code;
-    offSearch(code, true);
-  } catch { offStatus.textContent = 'Couldn’t read the photo. Check your connection and try again, or type the barcode number.'; }
-});
 
 libDate.value = today(); libMeal.value = defaultMeal();
 document.querySelector('input[name=date]').value = today();
