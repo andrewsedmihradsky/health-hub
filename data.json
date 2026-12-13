@@ -172,6 +172,18 @@
       "carbs": 17,
       "fat": 0,
       "libId": "newark-helles-lager-473"
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Snack",
+      "name": "Homemade latte",
+      "serving": "1 latte",
+      "servings": 1,
+      "calories": 69,
+      "protein": 5.5,
+      "carbs": 6,
+      "fat": 2.5,
+      "libId": "meal-homemade-latte"
     }
   ],
   "exercise": [
@@ -1637,6 +1649,35 @@
       "fat": 0,
       "drinks": 1.3,
       "estimate": true
+    },
+    {
+      "id": "meal-homemade-latte",
+      "name": "Homemade latte",
+      "serving": "1 latte",
+      "calories": 69,
+      "protein": 5.5,
+      "carbs": 6,
+      "fat": 2.5,
+      "meal": true,
+      "estimate": true,
+      "items": [
+        {
+          "name": "2% milk",
+          "amount": "½ cup (125 mL)",
+          "calories": 65,
+          "protein": 4.5,
+          "carbs": 6,
+          "fat": 2.5
+        },
+        {
+          "name": "Espresso, Kicking Horse Jolly Ass (dark roast)",
+          "amount": "2 shots",
+          "calories": 4,
+          "protein": 1,
+          "carbs": 0,
+          "fat": 0
+        }
+      ]
     }
   ]
 }
