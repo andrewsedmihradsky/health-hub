@@ -160,6 +160,18 @@
       "protein": 26.8,
       "carbs": 57,
       "fat": 2
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Snack",
+      "name": "Newark Brewing Helles Lager (Niagara)",
+      "serving": "1 can (473 ml, 5.0%)",
+      "servings": 1,
+      "calories": 205,
+      "protein": 2,
+      "carbs": 17,
+      "fat": 0,
+      "libId": "newark-helles-lager-473"
     }
   ],
   "exercise": [
@@ -1614,6 +1626,17 @@
       "protein": 26.8,
       "carbs": 57,
       "fat": 2
+    },
+    {
+      "id": "newark-helles-lager-473",
+      "name": "Newark Brewing Helles Lager (Niagara)",
+      "serving": "1 can (473 ml, 5.0%)",
+      "calories": 205,
+      "protein": 2,
+      "carbs": 17,
+      "fat": 0,
+      "drinks": 1.3,
+      "estimate": true
     }
   ]
 }
