@@ -109,32 +109,13 @@
   dialog#phoneDlg::backdrop { background: rgba(0,0,0,.5); }
   .qr { background: #fff; border-radius: 10px; padding: 10px; margin: 12px auto; width: fit-content; }
   .qr svg { display: block; width: 220px; height: 220px; }
-  .lockbtn { font-size: 13px; font-weight: 600; letter-spacing: 0; padding: 4px 12px; border-radius: 99px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
-  dialog#privDlg { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); max-width: 400px; width: calc(100% - 32px); padding: 18px; }
-  dialog#privDlg::backdrop { background: rgba(0,0,0,.5); }
 </style>
 </head>
 <body>
 <header>
-  <h1>Health Hub <span id="titleCal" class="title-cal"></span><span id="titleLost" class="title-cal"></span><button type="button" id="lockBtn" class="lockbtn" hidden></button></h1>
+  <h1>Health Hub <span id="titleCal" class="title-cal"></span><span id="titleLost" class="title-cal"></span></h1>
   <p id="subtitle">Loading…</p>
 </header>
-
-<dialog id="privDlg">
-  <h2 id="privTitle" style="margin-bottom:6px">Show weight</h2>
-  <div class="note" id="privIntro"></div>
-  <form id="privForm" style="display:grid;gap:10px;margin-top:12px">
-    <label>Passphrase <input type="password" id="privPass" autocomplete="current-password" required minlength="8"></label>
-    <label id="privPass2Wrap" hidden>Type it again <input type="password" id="privPass2" autocomplete="new-password"></label>
-    <div class="note" id="privMsg"></div>
-    <div class="row" style="margin-top:0"><button type="submit" id="privGo">Unlock</button><button type="button" class="ghost" id="privClose">Cancel</button></div>
-  </form>
-  <div id="privOut" hidden>
-    <div class="note">Done. Your weight now unlocks on this device. Last step: copy this key and paste it to Claude in your Health Hub chat, so your weights in data.json get locked too. The key is safe to share: it can’t be opened without your passphrase.</div>
-    <textarea id="privKeyTxt" readonly rows="5" style="width:100%;margin-top:10px;font:12px ui-monospace,monospace"></textarea>
-    <div class="row"><button type="button" id="privCopy">Copy key</button><button type="button" class="ghost" id="privDone">Close</button></div>
-  </div>
-</dialog>
 
 <main>
   <section class="card" id="libCard">
@@ -243,9 +224,6 @@ function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); }
 function merged() {
   const d = structuredClone(base), l = loadLocal();
   for (const k of ['weights','food','exercise','vitals']) d[k] = [...(d[k]||[]), ...((l[k])||[])];
-  d.weights = [...priv.weights, ...d.weights];
-  d.weights = [...new Map(d.weights.map(w => [w.date, w])).values()]; // one weigh-in per day, the latest wins
-  Object.assign(d.profile, priv.profile);
   d.daily = d.daily || [];
   const removedFoods = new Set(l.removedFoods || []); // foods deleted on the page; Copy updated data.json leaves them out
   d.foodLibrary = [...(d.foodLibrary ?? DEFAULT_FOODS), ...(l.foodLibrary||[])].filter(f => !removedFoods.has(f.id));
@@ -287,12 +265,12 @@ function caloriesByDay(d) {
 function render() {
   const d = merged(), p = d.profile, t = today();
   document.getElementById('subtitle').textContent =
-    `${p.name ? p.name + ' · ' : ''}started ${p.startDate}${p.startWeightKg != null ? ' at ' + fmt(p.startWeightKg) + ' kg' : ''}` + (p.goalWeightKg ? ` · goal ${fmt(p.goalWeightKg)} kg` : '') + (p.goalDate ? ` by ${p.goalDate}` : '');
+    `${p.name ? p.name + ' · ' : ''}started ${p.startDate} at ${fmt(p.startWeightKg)} kg` + (p.goalWeightKg ? ` · goal ${fmt(p.goalWeightKg)} kg${p.goalDate ? ' by ' + p.goalDate : ''}` : '');
 
   // Weight
   const W = d.weights, latest = W.at(-1);
   const weekAgo = W.filter(w => w.date <= addDays(t,-7)).at(-1);
-  const lost = latest && p.startWeightKg != null ? p.startWeightKg - latest.kg : null;
+  const lost = latest ? p.startWeightKg - latest.kg : null;
   const wk = latest && weekAgo ? weekAgo.kg - latest.kg : null;
   const cal = caloriesByDay(d);
 
@@ -450,11 +428,6 @@ document.getElementById('logForm').addEventListener('submit', e => {
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
   const d = merged(); delete d.autoExercise;
-  if (base.privacy) { // weights stay locked: keep the existing locked entries, lock new ones from this browser, drop the readable copies
-    const l = loadLocal(), pub = await privPublicKey();
-    d.private = [...(base.private || []), ...await Promise.all((l.weights || []).map(w => privEncrypt(pub, { weight: w })))];
-    delete d.weights; delete d.profile.startWeightKg; delete d.profile.goalWeightKg;
-  }
   d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
   const txt = JSON.stringify(d, null, 2);
   try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
@@ -602,88 +575,7 @@ fetch('workouts.json', { cache: 'no-store' }).then(r => r.json()).then(j => { wo
   .catch(() => { document.getElementById('workoutList').innerHTML = '<div class="empty">Couldn’t load the workouts.</div>'; });
 
 libDate.value = today(); libMeal.value = defaultMeal();
-// ---------- Private weight ----------
-// Weights (and start/goal weight) are stored in data.json locked with a public key, so anyone can add one but only
-// your passphrase opens them. The passphrase unlocks the private key, which is then remembered on this device only.
-const PRIV_KEY = 'healthhub-privkey', PRIV_PENDING = 'healthhub-privacy-pending';
-let priv = { weights: [], profile: {} }, privUnlocked = false;
-const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
-async function passKey(pass, salt, iter) {
-  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, raw, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
-}
-async function privPublicKey() { return crypto.subtle.importKey('jwk', base.privacy.publicKey, RSA, false, ['encrypt']); }
-async function privEncrypt(pub, obj) { return b64(await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, pub, new TextEncoder().encode(JSON.stringify(obj)))); }
-async function privOpen(pkcs8) {
-  const key = await crypto.subtle.importKey('pkcs8', pkcs8, RSA, false, ['decrypt']);
-  const out = { weights: [], profile: {} };
-  for (const c of base.private || []) {
-    try { const o = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, key, unb64(c))));
-      if (o.weight) out.weights.push(o.weight); if (o.profile) Object.assign(out.profile, o.profile); } catch {}
-  }
-  out.weights.sort((a, b) => a.date.localeCompare(b.date));
-  priv = out; privUnlocked = true;
-}
-async function privTryStored() {
-  const k = (() => { try { return localStorage.getItem(PRIV_KEY); } catch { return null; } })();
-  if (k && base.privacy) { try { await privOpen(unb64(k)); } catch {} }
-}
-const lockBtn = document.getElementById('lockBtn'), privDlg = document.getElementById('privDlg');
-function showLockBtn() {
-  lockBtn.hidden = false;
-  lockBtn.textContent = !base.privacy ? (localStorage.getItem(PRIV_PENDING) ? '🔒 Finish making weight private' : '🔒 Make weight private') : privUnlocked ? '🔒 Hide weight' : '🔓 Show weight';
-}
-lockBtn.addEventListener('click', () => {
-  if (base.privacy && privUnlocked) { try { localStorage.removeItem(PRIV_KEY); } catch {} priv = { weights: [], profile: {} }; privUnlocked = false; showLockBtn(); render(); return; }
-  const setup = !base.privacy, pending = setup && localStorage.getItem(PRIV_PENDING);
-  document.getElementById('privTitle').textContent = setup ? 'Make your weight private' : 'Show weight';
-  document.getElementById('privIntro').textContent = setup
-    ? 'Choose a passphrase (at least 8 characters, a few words is best). You’ll type it once on each device you use. Keep it somewhere safe: if it’s lost, your locked weights can’t be opened.'
-    : 'Type your passphrase. This device will remember it until you tap Hide weight.';
-  document.getElementById('privPass2Wrap').hidden = !setup;
-  document.getElementById('privPass2').required = setup;
-  document.getElementById('privGo').textContent = setup ? 'Lock my weight' : 'Unlock';
-  document.getElementById('privForm').hidden = !!pending; document.getElementById('privOut').hidden = !pending;
-  if (pending) document.getElementById('privKeyTxt').value = pending;
-  document.getElementById('privMsg').textContent = ''; document.getElementById('privForm').reset();
-  privDlg.showModal();
-});
-document.getElementById('privClose').addEventListener('click', () => privDlg.close());
-document.getElementById('privDone').addEventListener('click', () => privDlg.close());
-document.getElementById('privCopy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(document.getElementById('privKeyTxt').value); e.target.textContent = 'Copied ✓'; } catch { document.getElementById('privKeyTxt').select(); } });
-document.getElementById('privForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const pass = document.getElementById('privPass').value, msg = document.getElementById('privMsg');
-  if (!base.privacy) {
-    if (pass !== document.getElementById('privPass2').value) { msg.textContent = 'The two passphrases don’t match.'; return; }
-    msg.textContent = 'Locking…';
-    const kp = await crypto.subtle.generateKey({ ...RSA, modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]) }, true, ['encrypt', 'decrypt']);
-    const pkcs8 = await crypto.subtle.exportKey('pkcs8', kp.privateKey), salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 310000;
-    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await passKey(pass, salt, iter), pkcs8);
-    const info = { publicKey: await crypto.subtle.exportKey('jwk', kp.publicKey), privateKeyEnc: { kdf: 'PBKDF2-SHA256', iter, salt: b64(salt), iv: b64(iv), data: b64(data) } };
-    const txt = 'Health Hub privacy key: ' + JSON.stringify(info);
-    try { localStorage.setItem(PRIV_PENDING, txt); localStorage.setItem(PRIV_KEY, b64(pkcs8)); } catch {}
-    document.getElementById('privKeyTxt').value = txt;
-    document.getElementById('privForm').hidden = true; document.getElementById('privOut').hidden = false;
-    showLockBtn(); return;
-  }
-  msg.textContent = 'Unlocking…';
-  try {
-    const p = base.privacy.privateKeyEnc;
-    const pkcs8 = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(p.iv) }, await passKey(pass, unb64(p.salt), p.iter), unb64(p.data));
-    await privOpen(pkcs8);
-    try { localStorage.setItem(PRIV_KEY, b64(pkcs8)); } catch {}
-    privDlg.close(); showLockBtn(); render();
-  } catch { msg.textContent = 'That passphrase didn’t work. Try again.'; }
-});
-
-fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(async j => {
-  base = j;
-  if (base.privacy) { try { localStorage.removeItem(PRIV_PENDING); } catch {} await privTryStored(); }
-  showLockBtn(); render();
-})
+fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(j => { base = j; render(); })
   .catch(() => { document.getElementById('subtitle').textContent = 'Could not load data.json'; });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => base && render());
 </script>

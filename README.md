@@ -16,8 +16,6 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 
 - **Strength workouts:** Workout plans live in `workouts.json` (gym and home kettlebell, 30–40 min). Tap **Send to phone** to get a QR code or share link, or **Follow along** to open `workout.html`, which has set tick boxes and a rest timer.
 
-- **Private weight:** Tap **Make weight private** in the header to choose a passphrase. Weights are then stored in `data.json` locked (`private`), and only open on a device where you've typed the passphrase. Claude adds weigh-ins with `node tools/private.mjs add-weight YYYY-MM-DD KG`, which needs no passphrase.
-
 ## Rules
 
 - Workouts shorter than 10 minutes are never included (filtered on import and on the page).
