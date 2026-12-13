@@ -150,6 +150,36 @@
       "name": "Red Delicious apple, medium (~180 g)",
       "calories": 95,
       "protein": 0.5
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Breakfast",
+      "name": "Kirkland Signature Greek yogurt, plain 0%",
+      "serving": "1 cup (230 g)",
+      "calories": 140,
+      "protein": 22,
+      "carbs": 10,
+      "fat": 0
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Breakfast",
+      "name": "Great Value wild blueberries, frozen",
+      "serving": "½ cup (80 g)",
+      "calories": 45,
+      "protein": 0,
+      "carbs": 11,
+      "fat": 0
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Breakfast",
+      "name": "Kellogg's Vector cereal",
+      "serving": "1 cup (44 g)",
+      "calories": 176,
+      "protein": 4.8,
+      "carbs": 36,
+      "fat": 2
     }
   ],
   "exercise": [
