@@ -103,6 +103,18 @@
 </header>
 
 <main>
+  <section class="card" id="libCard">
+    <h2>Food library <small id="libSummary"></small></h2>
+    <div class="lib-bar">
+      <label class="search">Search your foods <input type="search" id="libSearch" placeholder="Search, e.g. pizza, yogurt, taco…" autocomplete="off"></label>
+      <label>Date <input type="date" id="libDate"></label>
+      <label>Meal <select id="libMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
+    </div>
+    <div class="note" id="libUndo" style="margin-top:8px"></div>
+    <div class="food-list" id="foodList"></div>
+    <div class="eaten" id="eatenList"></div>
+  </section>
+
   <section class="card" id="quickLog">
     <h2>Quick log <small>today’s weight · saved in this browser until you copy it into data.json</small></h2>
     <form class="log" id="logForm">
@@ -114,18 +126,6 @@
       <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
       <span class="note" id="localNote"></span>
     </div>
-  </section>
-
-  <section class="card" id="libCard">
-    <h2>Food library <small id="libSummary"></small></h2>
-    <div class="lib-bar">
-      <label class="search">Search your foods <input type="search" id="libSearch" placeholder="Search, e.g. pizza, yogurt, taco…" autocomplete="off"></label>
-      <label>Date <input type="date" id="libDate"></label>
-      <label>Meal <select id="libMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
-    </div>
-    <div class="note" id="libUndo" style="margin-top:8px"></div>
-    <div class="food-list" id="foodList"></div>
-    <div class="eaten" id="eatenList"></div>
   </section>
 
   <section class="card" id="habitsCard">
@@ -141,6 +141,14 @@
     <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
     <div class="sleep-table"><table id="sleepTable"></table></div>
     <div class="note" style="margin-top:8px">To log a night, send Claude a screenshot of your Zepp sleep screen in the Health Hub chat. Goal: 7+ hours asleep.</div>
+  </section>
+
+  <section class="card">
+    <h2>Exercise <small>minutes per week, by week starting</small></h2>
+    <div id="exEmpty"></div>
+    <div id="lastWorkout"></div>
+    <div class="chart-wrap"><canvas id="exChart"></canvas></div>
+    <table id="exTable"></table>
   </section>
 
   <section class="card" id="glance">
@@ -174,20 +182,10 @@
   </section>
 
   <section class="card">
-    <h2>Exercise <small>minutes per week, by week starting</small></h2>
-    <div id="exEmpty"></div>
-    <div id="lastWorkout"></div>
-    <div class="chart-wrap"><canvas id="exChart"></canvas></div>
-    <table id="exTable"></table>
-  </section>
-
-
-  <section class="card">
     <h2>Health numbers</h2>
     <div class="tiles" id="vitalTiles"></div>
     <table id="vitalTable" style="margin-top:12px"></table>
   </section>
-
 </main>
 
 <script>
