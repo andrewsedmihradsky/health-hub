@@ -16,6 +16,8 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 
 - **Strength workouts:** Workout plans live in `workouts.json` (gym and home kettlebell, 30–40 min). Tap **Send to phone** to get a QR code or share link, or **Follow along** to open `workout.html`, which has set tick boxes and a rest timer.
 
+- **Staying On Track box:** fade alarm (last 7 days of food logging, weigh-ins, workouts and habit days vs targets), the monthly challenge (`challenges` in `data.json`: month, title, metric, target; metrics: foodDays, workouts, rides, strength, exerciseMin, weighIns, stepDays, proteinDays, calorieDays, dryDays, fastDays), trend weight change, the latest Sunday check-in (`checkins`: date, text) and if-then plans (`ifThen`: if, then). Never shows actual weight; the trend weight chart is in the bottom weight section.
+
 ## Rules
 
 - Colour coding uses a colour-blind-safe palette (Okabe-Ito): blue = good / goal hit, red-orange (vermillion) = not yet. Steps bars turn blue at 10,000+.

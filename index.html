@@ -116,6 +116,31 @@
   .wk-table { overflow-x: auto; margin-top: 12px; }
   .wk-table td, .wk-table th { white-space: nowrap; }
   .insights li.alc-h { list-style: none; margin: 8px 0 -2px -18px; }
+  /* Staying on track */
+  .track-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 860px) { .track-grid { grid-template-columns: 1fr 1fr; } }
+  .track-grid h3 { margin: 0 0 8px; font-size: 14px; }
+  .track-grid h3 small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .fade { border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 12px; align-items: center; }
+  .fade .big { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 64px; text-align: center; }
+  .fade .msg b { display: block; font-size: 15px; }
+  .fade .msg span { font-size: 13px; }
+  .fade.ok { background: var(--good-soft); color: var(--good); } .fade.watch { background: #fdf3d8; color: #8a5a00; } .fade.slip { background: var(--bad-soft); color: var(--bad); }
+  @media (prefers-color-scheme: dark) { .fade.watch { background: #3a2f12; color: #F0C350; } }
+  .fade .msg span { color: var(--ink); opacity: .85; }
+  .meters { display: grid; gap: 8px; }
+  .meter { display: grid; grid-template-columns: 110px 1fr 70px; gap: 8px; align-items: center; font-size: 13px; }
+  .meter .bar { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+  .meter .bar > div { height: 100%; border-radius: 99px; }
+  .meter .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+  .chal { background: var(--bg); border-radius: 12px; padding: 12px 14px; }
+  .chal b { font-size: 15px; }
+  .chal .progress > div { background: var(--good); }
+  .checkin { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; white-space: pre-line; }
+  .plans { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .plan { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+  .plan .if { font-weight: 650; } .plan .if::before { content: 'If '; color: var(--muted); font-weight: 400; }
+  .plan .then::before { content: '→ '; color: var(--good); font-weight: 700; }
   .row-btns { white-space: nowrap; width: 70px; text-align: right; }
   .eaten table td:last-child { width: auto; }
   .edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; }
@@ -148,6 +173,26 @@
     <h2>Today <small id="habitCount"></small></h2>
     <div class="tiles" id="glanceTiles"></div>
     <div id="habitList" class="habit-list" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card" id="trackCard">
+    <h2>Staying On Track <small>catch a fade early · stay interested · know your plan</small></h2>
+    <div class="track-grid">
+      <div>
+        <h3>Fade alarm <small>last 7 days vs what keeps you on track</small></h3>
+        <div id="fadeBox"></div>
+        <div class="meters" id="fadeMeters"></div>
+        <div class="chart-wrap" style="height:150px"><canvas id="fadeChart"></canvas></div>
+      </div>
+      <div>
+        <h3>This month’s challenge</h3>
+        <div id="chalBox"></div>
+        <div class="tiles" id="trendTiles" style="margin-top:12px"></div>
+        <div id="checkinBox"></div>
+      </div>
+    </div>
+    <h3 style="font-size:14px;margin:16px 0 8px">If-then plans <small style="font-weight:400;color:var(--muted)">decided ahead, so you don’t have to decide in the moment · tell Claude to change any</small></h3>
+    <div class="plans" id="planList"></div>
   </section>
 
   <section class="card" id="sleepCard">
@@ -213,6 +258,8 @@
       <span class="note" id="localNote"></span>
     </div>
     <div class="tiles" id="wTiles" style="margin-top:14px"></div>
+    <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+    <div class="note">Dots are weigh-ins; the line is your trend weight, a smoothed average that ignores day-to-day water swings. Judge progress by the line.</div>
     <h2 style="font-size:14px;margin:18px 0 6px">Your blueprint so far</h2>
     <ul class="insights" id="wInsights"></ul>
     <div class="wk-table"><table id="wWeeks"></table></div>
@@ -391,6 +438,7 @@ function render() {
   }).join('');
 
   renderWeight(d);
+  renderTrack(d);
   renderLibrary(d);
 
   const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods','removedEntries'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.foodEdits||{}).length + Object.keys(l.habitLog||{}).length;
@@ -433,6 +481,102 @@ function renderSleep(D, byDay, hm, opts) {
     { type: 'bar', label: 'Awake', data: d14.map(x => h(x, 'awakeMin') || null), backgroundColor: CB.vermillion, borderColor: css('--card'), borderWidth: 1, stack: 's' },
     { type: 'line', label: '7 h goal', data: d14.map(() => 7), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
     options: { ...opts('Sleep, last 14 nights (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
+}
+
+// ---------- Staying on track ----------
+// Trend weight: fill gaps between weigh-ins with a straight line, then smooth each day (10% of the day's weight),
+// so water swings are ignored but long gaps don't leave the trend lagging behind
+function trendSeries(d) {
+  const W = d.weights; if (!W.length) return {};
+  const out = {}; let t = W[0].kg, i = 0;
+  for (let x = W[0].date; x <= today(); x = addDays(x, 1)) {
+    while (i < W.length - 1 && W[i + 1].date <= x) i++;
+    const a = W[i], b = W[i + 1];
+    const kg = b ? a.kg + (b.kg - a.kg) * ((new Date(x) - new Date(a.date)) / (new Date(b.date) - new Date(a.date))) : a.kg;
+    t += 0.1 * (kg - t); out[x] = t;
+  }
+  return out;
+}
+const TRACK = [ // what "on track" looks like in a week
+  { k: 'food', label: 'Food logged', target: 6, unit: 'days' },
+  { k: 'weigh', label: 'Weigh-ins', target: 3, unit: '' },
+  { k: 'move', label: 'Workouts', target: 3, unit: '' },
+  { k: 'habits', label: 'Habit days', target: 5, unit: 'days', hint: '3+ habits ticked' }];
+function engagement(d, end) { // the 7 days ending on `end`, counting only days since the start date
+  const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6)).filter(x => x >= d.profile.startDate && x <= today());
+  const foodDays = new Set(d.food.map(f => f.date));
+  const v = {
+    food: days.filter(x => foodDays.has(x) || (d.habits.log[x] || []).includes('Log Food')).length,
+    weigh: d.weights.filter(w => days.includes(w.date)).length,
+    move: d.exercise.filter(e => days.includes(e.date)).length,
+    habits: days.filter(x => (d.habits.log[x] || []).length >= 3).length };
+  const scale = days.length / 7, parts = TRACK.map(m => Math.min(1, v[m.k] / Math.max(1, Math.round(m.target * scale))));
+  return { v, n: days.length, scale, score: days.length ? Math.round(sum(parts) / parts.length * 100) : null };
+}
+const level = s => s == null ? '' : s >= 80 ? 'ok' : s >= 60 ? 'watch' : 'slip';
+function monthMetric(d, metric, a, b) {
+  const days = []; for (let x = a; x <= b; x = addDays(x, 1)) days.push(x);
+  const dr = drinksByDay(d), cal = caloriesByDay(d), byDay = Object.fromEntries(d.daily.map(x => [x.date, x])), p = d.profile;
+  const ex = d.exercise.filter(e => e.date >= a && e.date <= b), foodDays = new Set(d.food.map(f => f.date));
+  const M = {
+    foodDays: () => days.filter(x => foodDays.has(x) || (d.habits.log[x] || []).includes('Log Food')).length,
+    workouts: () => ex.length,
+    rides: () => ex.filter(e => /bike|cycl|ride/i.test(e.type || '')).length,
+    strength: () => ex.filter(e => /strength|weight|kettlebell/i.test(e.type || '')).length,
+    exerciseMin: () => sum(ex.map(e => e.minutes)),
+    weighIns: () => d.weights.filter(w => w.date >= a && w.date <= b).length,
+    stepDays: () => days.filter(x => (byDay[x]?.steps || 0) >= STEP_GOAL).length,
+    proteinDays: () => days.filter(x => cal[x] && cal[x].protein >= p.proteinTargetG).length,
+    calorieDays: () => days.filter(x => cal[x] && cal[x].cal >= 800 && cal[x].cal <= p.calorieTarget).length,
+    dryDays: () => days.filter(x => !dr[x]).length,
+    fastDays: () => days.filter(x => (d.habits.log[x] || []).includes('8PM FAST')).length };
+  return M[metric] ? M[metric]() : 0;
+}
+function renderTrack(d) {
+  const t = today(), p = d.profile, e = engagement(d, t), prev = engagement(d, addDays(t, -7));
+  // Fade alarm
+  const lv = level(e.score), drop = prev.score != null && e.score != null ? prev.score - e.score : 0;
+  const head = { ok: 'On track', watch: 'Starting to slip', slip: 'Fading: time to act' }[lv] || 'Getting started';
+  const weakest = TRACK.map(m => ({ m, gap: m.target * e.scale - e.v[m.k] })).sort((a, b) => b.gap - a.gap)[0];
+  const tip = lv === 'ok' ? (drop >= 20 ? `Still fine, but down ${drop} points from last week. Watch ${weakest.m.label.toLowerCase()}.` : 'Keep doing what you’re doing. A fade starts with small skips.')
+    : `Easiest fix: ${weakest.m.label.toLowerCase()}. Do your minimum day (log food roughly, walk 15 min) for the next 3 days. Don’t restart, just keep going.`;
+  document.getElementById('fadeBox').innerHTML = e.score == null ? '<div class="empty">Starts on your start date.</div>' :
+    `<div class="fade ${drop >= 20 && lv === 'ok' ? 'watch' : lv}"><div class="big">${e.score}</div><div class="msg"><b>${drop >= 20 && lv === 'ok' ? 'Dropping' : head}</b><span>${tip}</span></div></div>`;
+  const col = f => f >= 0.8 ? CB.blue : f >= 0.6 ? CB.orange : CB.vermillion;
+  document.getElementById('fadeMeters').innerHTML = TRACK.map(m => {
+    const tg = Math.max(1, Math.round(m.target * e.scale)), f = Math.min(1, e.v[m.k] / tg);
+    return `<div class="meter" title="${m.hint || ''}"><span>${m.label}</span><div class="bar"><div style="width:${Math.max(f * 100, 3)}%;background:${col(f)}"></div></div><span class="n">${e.v[m.k]} / ${tg}</span></div>`;
+  }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started. Full week: food 6 days, 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
+  const ends = Array.from({ length: 8 }, (_, i) => addDays(t, -7 * (7 - i))).filter(x => x >= p.startDate);
+  const scores = ends.map(x => engagement(d, x).score);
+  chart('fadeChart', { data: { labels: ends.map(x => x === t ? 'this week' : 'wk to ' + x.slice(5)), datasets: [
+    { type: 'bar', label: 'Weekly score', data: scores, backgroundColor: scores.map(s => col((s ?? 0) / 100)), borderRadius: 4, maxBarThickness: 48 },
+    { type: 'line', label: 'On track (80)', data: ends.map(() => 80), borderColor: css('--muted'), borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0 }] },
+    options: { maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, max: 100 } } } });
+  // Monthly challenge
+  const mo = t.slice(0, 7), ch = (d.challenges || []).find(c => c.month === mo);
+  const mStart = mo + '-01', mEnd = addDays(addDays(mStart, 32).slice(0, 7) + '-01', -1);
+  if (ch) {
+    const a = mStart < p.startDate ? p.startDate : mStart, got = monthMetric(d, ch.metric, a, mEnd);
+    const total = (new Date(mEnd) - new Date(a)) / 864e5 + 1, gone = (new Date(t) - new Date(a)) / 864e5 + 1, left = Math.round(total - gone);
+    const pace = got >= ch.target ? 'Done! 🎉' : got >= ch.target * gone / total ? 'On pace' : `Behind pace, need ${ch.target - got} more in ${left} day${left === 1 ? '' : 's'}`;
+    document.getElementById('chalBox').innerHTML = `<div class="chal"><b>${esc(ch.title)}</b><div class="note">${esc(ch.why || '')}</div>
+      <div class="progress" style="height:14px;margin-top:10px"><div style="width:${Math.min(100, got / ch.target * 100)}%"></div></div>
+      <div class="row" style="margin-top:6px;justify-content:space-between"><span><b>${got}</b> of ${ch.target}</span><span class="${got >= ch.target * gone / total ? 'good' : 'bad'}">${pace}</span><span class="note">${left} days left</span></div></div>`;
+  } else document.getElementById('chalBox').innerHTML = '<div class="empty">No challenge set for this month. Your Sunday check-in will suggest one, or ask Claude.</div>';
+  // Trend rate (change only, never the weight)
+  const tr = trendSeries(d), recent = d.weights.filter(w => w.date > addDays(t, -14)).length;
+  const r14 = tr[t] != null && tr[addDays(t, -14)] != null ? (tr[t] - tr[addDays(t, -14)]) / 2 : null;
+  const sinceStart = tr[t] != null && tr[p.startDate] != null ? tr[t] - tr[p.startDate] : null;
+  document.getElementById('trendTiles').innerHTML =
+    tile('Trend, last 2 weeks', recent >= 2 && r14 != null ? `${r14 <= 0 ? '−' : '+'}${fmt(Math.abs(r14), 2)} kg/wk` : '—', recent >= 2 ? 'smoothed, ignores water swings' : 'needs 2+ weigh-ins in 2 weeks', recent >= 2 && r14 != null ? (r14 < 0 ? 'good' : 'bad') : '') +
+    tile('Trend since start', sinceStart != null ? (Math.abs(sinceStart) < 0.05 ? '0 kg' : `${sinceStart < 0 ? '−' : '+'}${fmt(Math.abs(sinceStart), 1)} kg`) : '—', 'chart at the bottom', sinceStart != null ? (sinceStart < 0 ? 'good' : sinceStart > 0 ? 'bad' : '') : '');
+  // Sunday check-in
+  const ci = (d.checkins || []).at(-1);
+  document.getElementById('checkinBox').innerHTML = ci ? `<div class="checkin"><b>Sunday check-in · ${esc(ci.date)}</b>\n${esc(ci.text)}</div>` :
+    '<div class="checkin note">Your Sunday check-in from Claude will appear here each Sunday evening.</div>';
+  // If-then plans
+  document.getElementById('planList').innerHTML = (d.ifThen || []).map(x => `<div class="plan"><div class="if">${esc(x.if)}</div><div class="then">${esc(x.then)}</div></div>`).join('') || '<div class="empty">No plans yet. Tell Claude your tricky situations and what you’ll do.</div>';
 }
 
 // ---------- Weight & blueprint ----------
@@ -516,6 +660,14 @@ function renderWeight(d) {
     tile(lost != null && lost < 0 ? 'Gained so far' : 'Lost so far', lost != null ? fmt(Math.abs(lost)) + ' kg' : '—', `since ${start}`, lost > 0 ? 'good' : lost < 0 ? 'bad' : '') +
     tile('Avg loss per week', perWeek != null ? fmt(perWeek, 2) + ' kg' : '—', perWeek != null ? `over ${fmt(weeksIn, 1)} weeks` : 'shows after your first week', perWeek > 0 ? 'good' : '') +
     tile('To goal', toGo != null ? fmt(toGo) + ' kg' : '—', p.goalWeightKg ? `goal ${fmt(p.goalWeightKg)} kg${need != null ? ` · needs ${fmt(need, 2)} kg/week` : ''}` : '', perWeek != null && need != null && perWeek >= need ? 'good' : '');
+
+  // Trend weight chart, last 120 days
+  const tr = trendSeries(d), byW = Object.fromEntries(d.weights.map(w => [w.date, w.kg])), d120 = lastNDays(120);
+  chart('trendChart', { data: { labels: d120.map(x => x.slice(5)), datasets: [
+    { type: 'line', label: 'Trend weight', data: d120.map(x => tr[x] != null ? Math.round(tr[x] * 10) / 10 : null), borderColor: CB.blue, borderWidth: 2.5, pointRadius: 0, tension: 0.2, spanGaps: true },
+    { type: 'line', label: 'Weigh-ins', data: d120.map(x => byW[x] ?? null), showLine: false, pointRadius: 3, backgroundColor: css('--muted'), borderColor: css('--muted') },
+    ...(p.goalWeightKg ? [{ type: 'line', label: 'Goal', data: d120.map(() => p.goalWeightKg), borderColor: CB.orange, borderDash: [6, 4], borderWidth: 1.5, pointRadius: 0, hidden: true }] : [])] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, title: { display: true, text: 'Weight, last 120 days (kg)' } }, scales: { x: { ticks: { maxTicksLimit: 12 } } } } });
 
   // One row per week since the start date
   const cal = caloriesByDay(d), byDay = Object.fromEntries((d.daily || []).map(x => [x.date, x]));
