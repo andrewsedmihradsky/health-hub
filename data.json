@@ -1696,35 +1696,5 @@
       "why": "Rides, walks or strength sessions of 10+ minutes all count."
     }
   ],
-  "ifThen": [
-    {
-      "if": "I’m having drinks",
-      "then": "Eat a proper dinner first, alternate every drink with a glass of water, and stop at 2."
-    },
-    {
-      "if": "I miss a planned workout",
-      "then": "Walk for 20 minutes that evening. Never miss twice."
-    },
-    {
-      "if": "It’s after 8 pm and I’m hungry",
-      "then": "Have tea or a protein shake, then screens off and head to bed."
-    },
-    {
-      "if": "The scale jumps overnight",
-      "then": "Look at the trend line, not the number, and keep the plan. It’s water."
-    },
-    {
-      "if": "I’m at a holiday party or eating out",
-      "then": "Protein and veg first, one plate, no seconds, and log it the same night."
-    },
-    {
-      "if": "I’ve had a bad day",
-      "then": "Do the minimum tomorrow: log food roughly and walk 15 minutes. No two bad days in a row."
-    },
-    {
-      "if": "I haven’t logged food by lunchtime",
-      "then": "Send Claude a photo of whatever I’ve eaten so far."
-    }
-  ],
   "checkins": []
 }

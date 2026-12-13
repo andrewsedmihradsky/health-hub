@@ -137,10 +137,6 @@
   .chal b { font-size: 15px; }
   .chal .progress > div { background: var(--good); }
   .checkin { background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-top: 12px; font-size: 14px; white-space: pre-line; }
-  .plans { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-  .plan { background: var(--bg); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
-  .plan .if { font-weight: 650; } .plan .if::before { content: 'If '; color: var(--muted); font-weight: 400; }
-  .plan .then::before { content: '→ '; color: var(--good); font-weight: 700; }
   .row-btns { white-space: nowrap; width: 70px; text-align: right; }
   .eaten table td:last-child { width: auto; }
   .edit-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 0; }
@@ -176,7 +172,7 @@
   </section>
 
   <section class="card" id="trackCard">
-    <h2>Staying On Track <small>catch a fade early · stay interested · know your plan</small></h2>
+    <h2>Staying On Track <small>catch a fade early · stay interested</small></h2>
     <div class="track-grid">
       <div>
         <h3>Fade alarm <small>last 7 days vs what keeps you on track</small></h3>
@@ -190,8 +186,6 @@
         <div id="checkinBox"></div>
       </div>
     </div>
-    <h3 style="font-size:14px;margin:16px 0 8px">If-then plans <small style="font-weight:400;color:var(--muted)">decided ahead, so you don’t have to decide in the moment · tell Claude to change any</small></h3>
-    <div class="plans" id="planList"></div>
   </section>
 
   <section class="card" id="sleepCard">
@@ -539,8 +533,12 @@ function engagement(d, end) { // the 7 days ending on `end`, counting only days 
     weigh: d.weights.filter(w => days.includes(w.date)).length,
     move: d.exercise.filter(e => days.includes(e.date)).length,
     habits: days.filter(x => (d.habits.log[x] || []).length >= 3).length };
-  const scale = days.length / 7, parts = TRACK.map(m => Math.min(1, v[m.k] / Math.max(1, Math.round(m.target * scale))));
-  return { v, n: days.length, scale, score: days.length ? Math.round(sum(parts) / parts.length * 100) : null };
+  // Today isn't held against you until it's over: for food and habit days it only counts once it's already done
+  const t = today(), doneToday = { food: d.autoFood.has(t), habits: (d.habits.log[t] || []).length >= 3 };
+  const nFor = k => days.length - (days.includes(t) && k in doneToday && !doneToday[k] ? 1 : 0);
+  const tg = {}; for (const m of TRACK) tg[m.k] = nFor(m.k) ? Math.max(1, Math.round(m.target * nFor(m.k) / 7)) : 0;
+  const parts = TRACK.filter(m => tg[m.k]).map(m => Math.min(1, v[m.k] / tg[m.k]));
+  return { v, tg, n: days.length, scale: days.length / 7, score: parts.length ? Math.round(sum(parts) / parts.length * 100) : null };
 }
 const level = s => s == null ? '' : s >= 80 ? 'ok' : s >= 60 ? 'watch' : 'slip';
 function monthMetric(d, metric, a, b) {
@@ -566,22 +564,24 @@ function renderTrack(d) {
   // Fade alarm
   const lv = level(e.score), drop = prev.score != null && e.score != null ? prev.score - e.score : 0;
   const head = { ok: 'On track', watch: 'Starting to slip', slip: 'Fading: time to act' }[lv] || 'Getting started';
-  const weakest = TRACK.map(m => ({ m, gap: m.target * e.scale - e.v[m.k] })).sort((a, b) => b.gap - a.gap)[0];
+  const weakest = TRACK.filter(m => e.tg[m.k]).map(m => ({ m, gap: e.tg[m.k] - e.v[m.k] })).sort((a, b) => b.gap - a.gap)[0] || { m: TRACK[0] };
   const tip = lv === 'ok' ? (drop >= 20 ? `Still fine, but down ${drop} points from last week. Watch ${weakest.m.label.toLowerCase()}.` : 'Keep doing what you’re doing. A fade starts with small skips.')
     : `Easiest fix: ${weakest.m.label.toLowerCase()}. Do your minimum day (log food roughly, walk 15 min) for the next 3 days. Don’t restart, just keep going.`;
   document.getElementById('fadeBox').innerHTML = e.score == null ? '<div class="empty">Starts on your start date.</div>' :
     `<div class="fade ${drop >= 20 && lv === 'ok' ? 'watch' : lv}"><div class="big">${e.score}</div><div class="msg"><b>${drop >= 20 && lv === 'ok' ? 'Dropping' : head}</b><span>${tip}</span></div></div>`;
   const col = f => f >= 0.8 ? CB.blue : f >= 0.6 ? CB.orange : CB.vermillion;
   document.getElementById('fadeMeters').innerHTML = TRACK.map(m => {
-    const tg = Math.max(1, Math.round(m.target * e.scale)), f = Math.min(1, e.v[m.k] / tg);
+    const tg = e.tg[m.k];
+    if (!tg) return `<div class="meter" title="${m.hint || ''}"><span>${m.label}</span><div class="note">counts once today is done</div><span class="n">—</span></div>`;
+    const f = Math.min(1, e.v[m.k] / tg);
     return `<div class="meter" title="${m.hint || ''}"><span>${m.label}</span><div class="bar"><div style="width:${Math.max(f * 100, 3)}%;background:${col(f)}"></div></div><span class="n">${e.v[m.k]} / ${tg}</span></div>`;
-  }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started. Full week: 6 full food days (breakfast, lunch and dinner), 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
+  }).join('') + (e.n < 7 ? `<div class="note">Targets are scaled to the ${e.n} day${e.n === 1 ? '' : 's'} since you started (today counts once it’s done). Full week: 6 full food days (breakfast, lunch and dinner), 3 weigh-ins, 3 workouts, 5 habit days.</div>` : '');
   // Monthly challenge
   const mo = t.slice(0, 7), ch = (d.challenges || []).find(c => c.month === mo);
   const mStart = mo + '-01', mEnd = addDays(addDays(mStart, 32).slice(0, 7) + '-01', -1);
   if (ch) {
     const a = mStart < p.startDate ? p.startDate : mStart, got = monthMetric(d, ch.metric, a, mEnd);
-    const total = (new Date(mEnd) - new Date(a)) / 864e5 + 1, gone = (new Date(t) - new Date(a)) / 864e5 + 1, left = Math.round(total - gone);
+    const total = (new Date(mEnd) - new Date(a)) / 864e5 + 1, gone = (new Date(t) - new Date(a)) / 864e5, left = Math.round(total - gone); // today still counts as left
     const pace = got >= ch.target ? 'Done! 🎉' : got >= ch.target * gone / total ? 'On pace' : `Behind pace, need ${ch.target - got} more in ${left} day${left === 1 ? '' : 's'}`;
     document.getElementById('chalBox').innerHTML = `<div class="chal"><b>${esc(ch.title)}</b><div class="note">${esc(ch.why || '')}</div>
       <div class="progress" style="height:14px;margin-top:10px"><div style="width:${Math.min(100, got / ch.target * 100)}%"></div></div>
@@ -598,8 +598,6 @@ function renderTrack(d) {
   const ci = (d.checkins || []).at(-1);
   document.getElementById('checkinBox').innerHTML = ci ? `<div class="checkin"><b>Sunday check-in · ${esc(ci.date)}</b>\n${esc(ci.text)}</div>` :
     '<div class="checkin note">Your Sunday check-in from Claude will appear here each Sunday evening.</div>';
-  // If-then plans
-  document.getElementById('planList').innerHTML = (d.ifThen || []).map(x => `<div class="plan"><div class="if">${esc(x.if)}</div><div class="then">${esc(x.then)}</div></div>`).join('') || '<div class="empty">No plans yet. Tell Claude your tricky situations and what you’ll do.</div>';
 }
 
 // ---------- Weight & blueprint ----------
