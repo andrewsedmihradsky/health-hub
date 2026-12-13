@@ -340,8 +340,7 @@ function renderSleep(D, byDay, hm, opts) {
     tile('Deep', hm(last.deepMin), 'deep sleep' + pct(last.deepMin, last.sleepMin)) +
     tile('REM', hm(last.remMin), 'REM sleep' + pct(last.remMin, last.sleepMin)) +
     tile('Awake', last.awakeMin != null ? hm(last.awakeMin) : '—', last.wakeups != null ? `${last.wakeups} wake-ups` : '', last.awakeMin >= 30 || last.wakeups >= 8 ? 'bad' : '') +
-    (last.hrv != null ? tile('HRV', last.hrv + ' ms', 'overnight') : '') +
-    (last.regularity != null ? tile('Regularity', last.regularity + '%', 'consistent timing', last.regularity >= 80 ? 'good' : '') : '')
+    (last.hrv != null ? tile('HRV', last.hrv + ' ms', 'overnight') : '')
     : '<div class="empty">No sleep logged yet.</div>';
   document.getElementById('sleepChips').innerHTML = last ? [
     ...(last.sleepTags || []).map(t => `<span class="chip">${esc(t)}</span>`),
