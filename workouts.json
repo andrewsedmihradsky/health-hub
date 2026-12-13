@@ -1,0 +1,129 @@
+{
+  "notes": [
+    "Pick a weight you could lift 2–3 more times at the end of each set. Good form first, then add weight.",
+    "When you hit the top of the rep range on every set, go up a little next time (about 2.5–5 kg on machines, the next dumbbell or kettlebell up).",
+    "Aim for 2–3 strength days a week, with a rest day or a walk/ride in between.",
+    "Breathe out on the hard part. Stop if anything hurts sharply, or if you feel chest pain, dizziness or unusual breathlessness."
+  ],
+  "workouts": [
+    {
+      "id": "gym-a",
+      "place": "gym",
+      "name": "Gym A · Full body machines",
+      "focus": "Legs, chest, back and grip on machines that guide the movement. A good first workout.",
+      "minutes": 35,
+      "blocks": [
+        { "title": "Warm-up", "rest": 0, "items": [
+          { "name": "Bike or rower, easy", "sets": 1, "reps": "5 min", "cue": "Easy pace you could chat at. Finish with 10 bodyweight squats and 10 arm circles each way." }
+        ]},
+        { "title": "Strength", "rest": 75, "items": [
+          { "name": "Leg press", "sets": 3, "reps": "10–12", "cue": "Feet shoulder-width, mid-platform. Lower until knees reach about 90°, push through your heels. Don’t lock your knees.", "swap": "Goblet squat" },
+          { "name": "Chest press machine", "sets": 3, "reps": "10–12", "cue": "Handles at mid-chest. Press out, shoulders down and back, slow on the way in.", "swap": "Dumbbell bench press" },
+          { "name": "Seated cable row", "sets": 3, "reps": "10–12", "cue": "Sit tall, pull the handle to your belly button, squeeze your shoulder blades together.", "swap": "Row machine" },
+          { "name": "Lat pulldown", "sets": 3, "reps": "10–12", "cue": "Lean back slightly, pull the bar to your upper chest, elbows down toward your pockets.", "swap": "Assisted pull-up machine" },
+          { "name": "Leg curl machine", "sets": 2, "reps": "12", "cue": "Curl smoothly, pause, lower slowly. Keep your hips down on the pad.", "swap": "Dumbbell Romanian deadlift" }
+        ]},
+        { "title": "Finisher", "rest": 60, "items": [
+          { "name": "Farmer carry", "sets": 3, "reps": "30–40 m", "cue": "Heavy dumbbell in each hand, stand tall, short quick steps. Builds grip and core." }
+        ]},
+        { "title": "Cool-down", "rest": 0, "items": [
+          { "name": "Stretch", "sets": 1, "reps": "3 min", "cue": "Hip flexors, hamstrings and chest, about 30 seconds each side." }
+        ]}
+      ]
+    },
+    {
+      "id": "gym-b",
+      "place": "gym",
+      "name": "Gym B · Free weights",
+      "focus": "Squat, hinge, push and pull with dumbbells: the moves that carry over most to everyday life.",
+      "minutes": 38,
+      "blocks": [
+        { "title": "Warm-up", "rest": 0, "items": [
+          { "name": "Incline walk or bike", "sets": 1, "reps": "5 min", "cue": "Easy, then 10 hip hinges (hands on hips, push your hips back) and 10 band pull-aparts." }
+        ]},
+        { "title": "Strength", "rest": 90, "items": [
+          { "name": "Goblet squat", "sets": 3, "reps": "8–10", "cue": "Hold a dumbbell at your chest. Sit between your heels, chest up, knees track over your toes.", "swap": "Leg press" },
+          { "name": "Dumbbell Romanian deadlift", "sets": 3, "reps": "8–10", "cue": "Soft knees, push your hips back, slide the weights down your thighs until you feel your hamstrings, then stand up tall.", "swap": "Trap bar deadlift" },
+          { "name": "Incline dumbbell press", "sets": 3, "reps": "8–10", "cue": "Bench at a low incline. Lower to your chest with elbows at about 45°, press up.", "swap": "Chest press machine" },
+          { "name": "One-arm dumbbell row", "sets": 3, "reps": "10 each side", "cue": "Hand and knee on the bench, flat back. Pull the dumbbell to your hip.", "swap": "Seated cable row" },
+          { "name": "Seated dumbbell shoulder press", "sets": 2, "reps": "10", "cue": "Back against the bench, press overhead without arching your lower back.", "swap": "Shoulder press machine" }
+        ]},
+        { "title": "Core", "rest": 45, "items": [
+          { "name": "Pallof press", "sets": 2, "reps": "10 each side", "cue": "Cable at chest height, stand side-on, press the handle straight out and resist the twist." }
+        ]},
+        { "title": "Cool-down", "rest": 0, "items": [
+          { "name": "Stretch", "sets": 1, "reps": "3 min", "cue": "Glutes, hamstrings, chest and lats, about 30 seconds each." }
+        ]}
+      ]
+    },
+    {
+      "id": "gym-c",
+      "place": "gym",
+      "name": "Gym C · Strength circuit",
+      "focus": "The whole body in a circuit with short rests: strength plus a big calorie burn.",
+      "minutes": 35,
+      "blocks": [
+        { "title": "Warm-up", "rest": 0, "items": [
+          { "name": "Rower or bike", "sets": 1, "reps": "5 min", "cue": "Build from easy to moderate." }
+        ]},
+        { "title": "Circuit: 4 rounds, about 60 s rest between rounds", "rest": 60, "circuit": true, "rounds": 4, "items": [
+          { "name": "Leg press", "sets": 4, "reps": "12", "cue": "Moderate weight, steady tempo." },
+          { "name": "Incline push-up (bench or Smith bar)", "sets": 4, "reps": "8–12", "cue": "Hands on a bench, straight line from head to heels. The higher the bar, the easier it is." },
+          { "name": "Cable row", "sets": 4, "reps": "12", "cue": "Tall chest, squeeze your shoulder blades." },
+          { "name": "Kettlebell or dumbbell deadlift", "sets": 4, "reps": "10", "cue": "Weight between your feet, flat back, stand up by driving your hips forward." },
+          { "name": "Step-ups onto a low box", "sets": 4, "reps": "8 each leg", "cue": "Whole foot on the box, push through the front heel, step down slowly. Hold a rail if you need to." }
+        ]},
+        { "title": "Finisher", "rest": 0, "items": [
+          { "name": "Bike or rower intervals", "sets": 1, "reps": "5 min", "cue": "20 seconds harder, 40 seconds easy, five times. Then cool down." }
+        ]}
+      ]
+    },
+    {
+      "id": "home-a",
+      "place": "home",
+      "name": "Home A · Kettlebell strength",
+      "focus": "The basics with one kettlebell: squat, hinge, row, press and carry.",
+      "minutes": 32,
+      "blocks": [
+        { "title": "Warm-up", "rest": 0, "items": [
+          { "name": "Mobility", "sets": 1, "reps": "5 min", "cue": "Marching on the spot 1 min, 10 bodyweight squats, 10 hip hinges, 5 kettlebell halos each way, 10 glute bridges." }
+        ]},
+        { "title": "Strength", "rest": 75, "items": [
+          { "name": "Goblet squat", "sets": 3, "reps": "10", "cue": "Hold the kettlebell by the horns at your chest. Sit down between your heels, chest up. Squat to a chair if you need to." },
+          { "name": "Kettlebell deadlift", "sets": 3, "reps": "10", "cue": "Bell between your feet. Push your hips back, flat back, grab the handle, stand up tall by squeezing your glutes." },
+          { "name": "One-arm row", "sets": 3, "reps": "10 each side", "cue": "Free hand on a chair or table, flat back. Pull the bell to your hip." },
+          { "name": "Floor press", "sets": 3, "reps": "8–10 each side", "cue": "Lie on your back, knees bent. Press the bell up from your chest, lower until your elbow touches the floor." },
+          { "name": "Suitcase carry", "sets": 3, "reps": "30 s each side", "cue": "Bell in one hand, walk tall without leaning. Works your core and grip." }
+        ]},
+        { "title": "Core", "rest": 30, "items": [
+          { "name": "Dead bug", "sets": 2, "reps": "8 each side", "cue": "On your back, lower back pressed into the floor. Slowly reach out the opposite arm and leg." }
+        ]},
+        { "title": "Cool-down", "rest": 0, "items": [
+          { "name": "Stretch", "sets": 1, "reps": "3 min", "cue": "Hip flexors, hamstrings and chest." }
+        ]}
+      ]
+    },
+    {
+      "id": "home-b",
+      "place": "home",
+      "name": "Home B · Kettlebell circuit",
+      "focus": "A kettlebell circuit for strength and fat loss. The swing is the star move.",
+      "minutes": 35,
+      "blocks": [
+        { "title": "Warm-up", "rest": 0, "items": [
+          { "name": "Mobility", "sets": 1, "reps": "5 min", "cue": "Marching 1 min, 10 bodyweight squats, 10 hip hinges, 10 kettlebell deadlifts with a light grip." }
+        ]},
+        { "title": "Circuit: 5 rounds, about 60 s rest between rounds", "rest": 60, "circuit": true, "rounds": 5, "items": [
+          { "name": "Kettlebell swing", "sets": 5, "reps": "12", "cue": "It’s a hip hinge, not a squat. Hike the bell back, then snap your hips forward so it floats to chest height. Arms just guide it. Do deadlifts instead until the hinge feels solid." },
+          { "name": "Goblet reverse lunge", "sets": 5, "reps": "6 each leg", "cue": "Step back, lower your back knee toward the floor, push through the front heel. Hold a wall or chair for balance if needed." },
+          { "name": "Incline push-up", "sets": 5, "reps": "8–10", "cue": "Hands on a kitchen counter or sturdy table, body in a straight line." },
+          { "name": "One-arm row", "sets": 5, "reps": "8 each side", "cue": "Hand on a chair, pull the bell to your hip." },
+          { "name": "Kettlebell glute bridge", "sets": 5, "reps": "12", "cue": "On your back, bell resting on your hips. Drive your hips up, squeeze, lower slowly." }
+        ]},
+        { "title": "Cool-down", "rest": 0, "items": [
+          { "name": "Walk and stretch", "sets": 1, "reps": "3 min", "cue": "Walk around until your breathing settles, then stretch your hips and hamstrings." }
+        ]}
+      ]
+    }
+  ]
+}

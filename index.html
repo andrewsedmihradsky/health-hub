@@ -94,6 +94,21 @@
   .sleep-table td, .sleep-table th { white-space: nowrap; }
   .sleep-table td.tags { color: var(--muted); font-size: 13px; }
   .eaten table td:last-child { width: 30px; text-align: right; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--muted); border-radius: 0; padding: 8px 16px; }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .wo-list { display: grid; gap: 10px; margin-top: 12px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .wo { background: var(--bg); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .wo b { font-size: 15px; }
+  .wo .meta { font-size: 13px; color: var(--muted); }
+  .wo ul { margin: 2px 0 4px; padding-left: 18px; font-size: 13px; }
+  .wo ul span { color: var(--muted); }
+  a.btn-link { display: inline-block; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 600; }
+  .wo .row { margin-top: auto; padding-top: 6px; }
+  dialog#phoneDlg { border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); max-width: 360px; width: calc(100% - 32px); padding: 18px; }
+  dialog#phoneDlg::backdrop { background: rgba(0,0,0,.5); }
+  .qr { background: #fff; border-radius: 10px; padding: 10px; margin: 12px auto; width: fit-content; }
+  .qr svg { display: block; width: 220px; height: 220px; }
 </style>
 </head>
 <body>
@@ -151,6 +166,28 @@
     <div class="chart-wrap"><canvas id="exChart"></canvas></div>
     <table id="exTable"></table>
   </section>
+
+  <section class="card" id="strengthCard">
+    <h2>Strength workouts <small>30–40 min · full body</small></h2>
+    <div class="seg" role="tablist">
+      <button type="button" data-place="gym" class="on">Gym</button>
+      <button type="button" data-place="home">Home · kettlebell</button>
+    </div>
+    <div id="workoutList" class="wo-list"></div>
+    <div class="note" style="margin-top:10px">Pick a weight you could lift 2–3 more times at the end of each set. When every set hits the top of the rep range, go up a little next time. Aim for 2–3 strength days a week.</div>
+  </section>
+
+  <dialog id="phoneDlg">
+    <h2 id="phoneTitle" style="margin-bottom:6px">Send to phone</h2>
+    <div class="note">Scan with your phone’s camera to open the workout and follow along.</div>
+    <div id="qr" class="qr"></div>
+    <div class="note" id="phoneLink" style="overflow-wrap:anywhere"></div>
+    <div class="row">
+      <button type="button" id="shareBtn" hidden>Share…</button>
+      <button type="button" class="ghost" id="copyLinkBtn">Copy link</button>
+      <button type="button" class="ghost" id="closeDlg">Close</button>
+    </div>
+  </dialog>
 
   <section class="card">
     <h2>Weekly summary <small>last 7 days</small></h2>
@@ -501,6 +538,41 @@ document.getElementById('eatenList').addEventListener('click', e => {
 });
 libSearch.addEventListener('input', () => base && renderLibrary(merged()));
 libDate.addEventListener('change', () => base && renderLibrary(merged()));
+
+// ---------- Strength workouts ----------
+let workouts = [], woPlace = 'gym';
+const workoutUrl = id => new URL('workout.html?w=' + encodeURIComponent(id), location.href).href;
+function renderWorkouts() {
+  document.querySelectorAll('#strengthCard .seg button').forEach(b => b.classList.toggle('on', b.dataset.place === woPlace));
+  document.getElementById('workoutList').innerHTML = workouts.filter(w => w.place === woPlace).map(w => {
+    const main = w.blocks.filter(b => !/warm|cool/i.test(b.title)).flatMap(b => b.items.map(it => ({ it, b })));
+    return `<div class="wo"><b>${esc(w.name)}</b><div class="meta">About ${w.minutes} min · ${esc(w.focus)}</div>
+      <ul>${main.map(({ it, b }) => `<li>${esc(it.name)} <span>${b.circuit ? '' : it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps)}</span></li>`).join('')}</ul>
+      ${main.length && w.blocks.some(b => b.circuit) ? `<div class="meta">${esc(w.blocks.find(b => b.circuit).title)}</div>` : ''}
+      <div class="row"><button type="button" data-phone="${esc(w.id)}">Send to phone</button><a class="btn-link" href="${esc(workoutUrl(w.id))}" target="_blank" rel="noopener">Follow along</a></div></div>`;
+  }).join('');
+}
+document.querySelector('#strengthCard .seg').addEventListener('click', e => { const b = e.target.closest('[data-place]'); if (b) { woPlace = b.dataset.place; renderWorkouts(); } });
+let qrLoad = null;
+const loadQr = () => qrLoad ??= new Promise((ok, fail) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js'; s.onload = () => ok(window.qrcode); s.onerror = () => { qrLoad = null; fail(); }; document.head.appendChild(s); });
+const phoneDlg = document.getElementById('phoneDlg');
+document.getElementById('workoutList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-phone]'); if (!b) return;
+  const w = workouts.find(x => x.id === b.dataset.phone), url = workoutUrl(w.id);
+  document.getElementById('phoneTitle').textContent = w.name;
+  document.getElementById('phoneLink').textContent = url;
+  const share = document.getElementById('shareBtn'); share.hidden = !navigator.share; share.onclick = () => navigator.share({ title: w.name, url }).catch(() => {});
+  document.getElementById('copyLinkBtn').onclick = async e2 => { try { await navigator.clipboard.writeText(url); e2.target.textContent = 'Copied'; } catch {} };
+  document.getElementById('copyLinkBtn').textContent = 'Copy link';
+  const qrEl = document.getElementById('qr'); qrEl.innerHTML = '<div class="note" style="padding:20px">Making QR code…</div>';
+  phoneDlg.showModal();
+  try { const qr = (await loadQr())(0, 'M'); qr.addData(url); qr.make(); qrEl.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+  catch { qrEl.innerHTML = '<div class="note" style="padding:20px;color:#333">Couldn’t make the QR code. Use Share or Copy link instead.</div>'; }
+});
+document.getElementById('closeDlg').addEventListener('click', () => phoneDlg.close());
+phoneDlg.addEventListener('click', e => { if (e.target === phoneDlg) phoneDlg.close(); });
+fetch('workouts.json', { cache: 'no-store' }).then(r => r.json()).then(j => { workouts = j.workouts; renderWorkouts(); })
+  .catch(() => { document.getElementById('workoutList').innerHTML = '<div class="empty">Couldn’t load the workouts.</div>'; });
 
 libDate.value = today(); libMeal.value = defaultMeal();
 fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(j => { base = j; render(); })

@@ -14,6 +14,8 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 
 - **Sleep:** Send Claude a screenshot of the Zepp sleep screen in the Health Hub chat; Claude adds the night to `daily` (dated by the morning you woke up).
 
+- **Strength workouts:** Workout plans live in `workouts.json` (gym and home kettlebell, 30–40 min). Tap **Send to phone** to get a QR code or share link, or **Follow along** to open `workout.html`, which has set tick boxes and a rest timer.
+
 ## Rules
 
 - Workouts shorter than 10 minutes are never included (filtered on import and on the page).

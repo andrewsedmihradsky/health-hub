@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121614">
+<title>Workout · Health Hub</title>
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --ink: #1d2320; --muted: #66706b; --line: #e3e6e1;
+    --accent: #2f7d5b; --accent-soft: #e4f1ea; --warn: #b5622a; --warn-soft: #fbeee4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2b322e;
+      --accent: #5cbf8e; --accent-soft: #1f3329; --warn: #e2945e; --warn-soft: #3a2a1f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); padding-bottom: 120px; }
+  a { color: var(--accent); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  header.top { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  header.top .wrap { display: flex; align-items: center; gap: 12px; padding-top: 12px; padding-bottom: 12px; }
+  header.top h1 { font-size: 18px; margin: 0; flex: 1; line-height: 1.25; }
+  .clock { font-variant-numeric: tabular-nums; font-weight: 650; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 4px 12px; white-space: nowrap; }
+  .focus { color: var(--muted); margin: 4px 0 14px; }
+  .block { margin-top: 18px; }
+  .block h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  .ex { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; }
+  .ex.done { border-color: var(--accent); background: var(--accent-soft); }
+  .ex .head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .ex .name { font-weight: 650; font-size: 17px; }
+  .ex .reps { font-variant-numeric: tabular-nums; color: var(--accent); font-weight: 650; white-space: nowrap; }
+  .ex .cue { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .ex .swap { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .sets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .set { min-width: 56px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-weight: 650; cursor: pointer; }
+  .set.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .round { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+  .round.done { border-color: var(--accent); background: var(--accent-soft); }
+  .round h3 { margin: 0 0 6px; font-size: 15px; }
+  .round label { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .round label:first-of-type { border-top: none; }
+  .round input { width: 26px; height: 26px; accent-color: var(--accent); flex: none; margin: 0; }
+  .round .r { margin-left: auto; color: var(--accent); font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  details.cues { margin-bottom: 10px; }
+  details.cues summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 14px; }
+  details.cues .ex { margin-top: 8px; }
+  button.main { width: 100%; padding: 14px; border-radius: 12px; border: none; background: var(--accent); color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; margin-top: 20px; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+  .rest { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); display: none; z-index: 10; box-shadow: 0 -6px 20px rgba(0,0,0,.15); }
+  .rest.show { display: block; }
+  .rest .inner { max-width: 640px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .rest .t { font-size: 34px; font-weight: 750; font-variant-numeric: tabular-nums; min-width: 92px; }
+  .rest .lbl { flex: 1; color: var(--muted); font-size: 14px; line-height: 1.3; }
+  .rest .bar { height: 4px; background: var(--line); border-radius: 99px; overflow: hidden; max-width: 640px; margin: 0 auto 10px; }
+  .rest .bar div { height: 100%; background: var(--accent); width: 100%; transition: width 1s linear; }
+  .rest.over .t { color: var(--warn); }
+  .notes { font-size: 14px; color: var(--muted); padding-left: 18px; }
+  .list a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; text-decoration: none; color: var(--ink); }
+  .list small { display: block; color: var(--muted); }
+  .msg { background: var(--accent-soft); border-radius: 12px; padding: 14px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1 id="title">Workout</h1>
+  <span class="clock" id="clock">0:00</span>
+</div></header>
+<div class="wrap" id="app"><p>Loading…</p></div>
+<div class="rest" id="rest">
+  <div class="bar"><div id="restBar"></div></div>
+  <div class="inner">
+    <div class="t" id="restT">0:00</div>
+    <div class="lbl" id="restLbl">Rest</div>
+    <button class="ghost" id="restAdd" type="button">+15 s</button>
+    <button class="ghost" id="restSkip" type="button">Skip</button>
+  </div>
+</div>
+<script>
+const LS_KEY = 'healthhub-local-v1';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const app = document.getElementById('app');
+const id = new URLSearchParams(location.search).get('w');
+let W = null, stateKey = '', st = null, notesCache = [];
+
+fetch('workouts.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
+  notesCache = data.notes || [];
+  W = data.workouts.find(w => w.id === id);
+  if (!W) return showList(data);
+  document.title = W.name + ' · Health Hub';
+  document.getElementById('title').textContent = W.name;
+  stateKey = `healthhub-workout-${W.id}-${today()}`;
+  st = store.get(stateKey, { start: null, done: {}, finished: false });
+  render(data.notes);
+  tick(); setInterval(tick, 1000);
+}).catch(() => app.innerHTML = '<p>Couldn’t load the workouts. Check your connection and reload.</p>');
+
+function showList(data) {
+  document.getElementById('clock').hidden = true;
+  document.getElementById('title').textContent = 'Strength workouts';
+  app.innerHTML = '<div class="list">' + data.workouts.map(w =>
+    `<a href="?w=${encodeURIComponent(w.id)}"><b>${esc(w.name)}</b><small>${w.place === 'gym' ? 'Gym' : 'Home · kettlebell'} · about ${w.minutes} min</small><small>${esc(w.focus)}</small></a>`).join('') +
+    '</div><p><a href="./">← Back to Health Hub</a></p>';
+}
+
+function render(notes) {
+  let h = `<p class="focus">${esc(W.focus)} About ${W.minutes} minutes.</p>`;
+  W.blocks.forEach((b, bi) => {
+    h += `<div class="block"><h2>${esc(b.title)}${b.rest && !b.circuit ? ` · rest ${b.rest} s between sets` : ''}</h2>`;
+    if (b.circuit) {
+      h += `<details class="cues"><summary>How to do each move</summary>${b.items.map(it => exCard(it, null)).join('')}</details>`;
+      for (let r = 0; r < b.rounds; r++) {
+        const allDone = b.items.every((_, ii) => st.done[`${bi}.${ii}.${r}`]);
+        h += `<div class="round ${allDone ? 'done' : ''}"><h3>Round ${r+1} of ${b.rounds}</h3>` + b.items.map((it, ii) => {
+          const k = `${bi}.${ii}.${r}`;
+          return `<label><input type="checkbox" data-k="${k}" data-b="${bi}" data-r="${r}" ${st.done[k] ? 'checked' : ''}><span>${esc(it.name)}</span><span class="r">${esc(it.reps)}</span></label>`;
+        }).join('') + '</div>';
+      }
+    } else {
+      h += b.items.map((it, ii) => exCard(it, `${bi}.${ii}`, bi)).join('');
+    }
+    h += '</div>';
+  });
+  h += st.finished ? `<div class="msg">Workout finished and logged. Nice work! 💪</div>`
+    : `<button class="main" id="finish" type="button">Finish workout</button>`;
+  h += `<details class="cues" style="margin-top:20px"><summary>Tips</summary><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
+    <p><a href="./">← Back to Health Hub</a> · <a href="?">All workouts</a></p>`;
+  app.innerHTML = h;
+}
+function exCard(it, key, bi) {
+  const sets = key == null ? '' : `<div class="sets">${Array.from({ length: it.sets }, (_, s) => {
+    const k = `${key}.${s}`; return `<button type="button" class="set ${st.done[k] ? 'on' : ''}" data-k="${k}" data-b="${bi}">${it.sets > 1 ? 'Set ' + (s+1) : 'Done'}</button>`;
+  }).join('')}</div>`;
+  const allDone = key != null && Array.from({ length: it.sets }, (_, s) => st.done[`${key}.${s}`]).every(Boolean);
+  return `<div class="ex ${allDone ? 'done' : ''}"><div class="head"><span class="name">${esc(it.name)}</span><span class="reps">${key == null ? '' : it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps)}</span></div>
+    ${it.cue ? `<div class="cue">${esc(it.cue)}</div>` : ''}${it.swap ? `<div class="swap">Swap: ${esc(it.swap)}</div>` : ''}${sets}</div>`;
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button.set'); if (b) toggle(b.dataset.k, +b.dataset.b, !st.done[b.dataset.k]);
+  if (e.target.id === 'finish') finish();
+});
+app.addEventListener('change', e => {
+  const c = e.target.closest('input[data-k]'); if (!c) return;
+  toggle(c.dataset.k, +c.dataset.b, c.checked, +c.dataset.r);
+});
+function toggle(k, bi, on, round) {
+  if (!st.start) { st.start = Date.now(); keepAwake(); }
+  if (on) st.done[k] = true; else delete st.done[k];
+  store.set(stateKey, st);
+  const b = W.blocks[bi];
+  if (on && b.rest) {
+    if (b.circuit) { if (b.items.every((_, ii) => st.done[`${bi}.${ii}.${round}`]) && round < b.rounds - 1) startRest(b.rest, `Rest, then round ${round + 2} of ${b.rounds}`); }
+    else startRest(b.rest, 'Rest, then the next set');
+  }
+  const y = scrollY; render(notesCache); scrollTo(0, y);
+}
+
+function tick() {
+  document.getElementById('clock').textContent = st && st.start ? mmss((Date.now() - st.start) / 1000) : `~${W ? W.minutes : ''} min`;
+}
+
+// Rest timer
+const restEl = document.getElementById('rest'), restT = document.getElementById('restT'), restBar = document.getElementById('restBar');
+let restEnd = 0, restLen = 0, restTimer = null, beeped = false;
+function startRest(sec, label) {
+  restLen = sec; restEnd = Date.now() + sec * 1000; beeped = false;
+  document.getElementById('restLbl').textContent = label;
+  restEl.classList.add('show'); restEl.classList.remove('over');
+  clearInterval(restTimer); restTick(); restTimer = setInterval(restTick, 250);
+}
+function restTick() {
+  const left = (restEnd - Date.now()) / 1000;
+  restT.textContent = left >= 0 ? mmss(Math.ceil(left)) : '+' + mmss(-left);
+  restBar.style.width = Math.max(0, left / restLen * 100) + '%';
+  if (left <= 0 && !beeped) { beeped = true; restEl.classList.add('over'); document.getElementById('restLbl').textContent = 'Go! Next set.'; beep(); navigator.vibrate?.([200, 100, 200]); }
+  if (left < -60) stopRest();
+}
+function stopRest() { clearInterval(restTimer); restEl.classList.remove('show'); }
+document.getElementById('restSkip').addEventListener('click', stopRest);
+document.getElementById('restAdd').addEventListener('click', () => { restEnd += 15000; restLen += 15; if (restEnd > Date.now()) { beeped = false; restEl.classList.remove('over'); } });
+let actx = null;
+function beep() {
+  try {
+    actx ??= new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach(t => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; g.gain.value = 0.15;
+      o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.15); });
+  } catch {}
+}
+
+// Keep the phone screen on during the workout, where the browser allows it
+let lock = null;
+async function keepAwake() { try { lock = await navigator.wakeLock?.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st?.start && !st.finished) keepAwake(); });
+
+function finish() {
+  const mins = st.start ? Math.max(1, Math.round((Date.now() - st.start) / 60000)) : W.minutes;
+  const l = store.get(LS_KEY, {});
+  l.exercise = (l.exercise || []).filter(e => !(e.date === today() && e.workoutId === W.id));
+  l.exercise.push({ date: today(), type: 'Strength', name: W.name, minutes: mins, source: 'follow-along', workoutId: W.id });
+  store.set(LS_KEY, l);
+  st.finished = true; store.set(stateKey, st); stopRest(); lock?.release?.();
+  render(notesCache);
+  app.insertAdjacentHTML('beforeend', `<div class="msg">Logged ${mins} min of strength training for today on this phone. To keep it on your Health Hub, tell Claude in chat: “Did ${esc(W.name.split(' · ')[0])}, ${mins} min.”</div>`);
+}
+</script>
+</body>
+</html>
