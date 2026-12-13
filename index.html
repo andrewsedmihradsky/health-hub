@@ -177,6 +177,7 @@ const DEFAULT_FOODS = [
   {"id": "red-delicious-apple", "name": "Red Delicious apple", "serving": "1 medium (~180 g)", "calories": 95, "protein": 0.5, "carbs": 25, "fat": 0.3},
   {"id": "coke-zero-can", "name": "Coke Zero", "serving": "1 can (355 ml)", "calories": 0, "protein": 0, "carbs": 0, "fat": 0}
 ];
+const EXC = '30 EXC';
 const charts = {};
 let base = null;
 
@@ -194,6 +195,9 @@ function merged() {
   const RENAMED = { '8 glasses of water': 'H2O', 'Hydrated': 'H2O', 'Logged all food': 'Log Food', '30+ min of exercise': '30 EXC', 'Hit protein target': '160 PRO', 'Nothing to eat after 8 pm': '8PM FAST' };
   for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items.map(h => RENAMED[h] || h);
   d.exercise = d.exercise.filter(e => (+e.minutes||0) >= 10); // workouts under 10 min are never counted
+  // 30 EXC is done for a day if it was ticked, or if a single workout that day lasted 30+ minutes (e.g. from Zepp)
+  d.autoExercise = new Set(d.exercise.filter(e => (+e.minutes||0) >= 30).map(e => e.date));
+  for (const day of d.autoExercise) { const cur = d.habits.log[day] || []; if (!cur.includes(EXC)) d.habits.log[day] = [...cur, EXC]; }
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
   return d;
 }
@@ -263,7 +267,8 @@ function render() {
   document.getElementById('glanceTiles').innerHTML =
     tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
     tile('Protein today', tc ? fmt(tc.protein,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
-    tile('Exercise today', tEx + ' min', '') +
+    (() => { const done = (d.habits.log[t]||[]).includes(EXC), auto = d.autoExercise.has(t);
+      return tile('Exercise today', done ? '✓ 30 min' : tEx ? tEx + ' min' : '—', auto ? `${tEx} min logged from Zepp` : done ? 'ticked 30 EXC' : 'tick 30 EXC or log a 30+ min workout', done ? 'good' : ''); })() +
     tile('Latest weight', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '');
 
   // Exercise
@@ -313,8 +318,8 @@ function render() {
   const doneToday = d.habits.log[t] || [];
   document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} habits done`;
   document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
-    const on = doneToday.includes(h);
-    return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''}>${h}</label>`;
+    const on = doneToday.includes(h), auto = h === EXC && d.autoExercise.has(t);
+    return `<label class="${on ? 'on' : ''}" ${auto ? 'title="Ticked by your 30+ minute workout today"' : ''}><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''} ${auto ? 'disabled' : ''}>${h}</label>`;
   }).join('');
 
   renderLibrary(d);
@@ -386,7 +391,7 @@ document.getElementById('logForm').addEventListener('submit', e => {
   e.target.reset(); render();
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
-  const d = merged();
+  const d = merged(); delete d.autoExercise;
   d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
   const txt = JSON.stringify(d, null, 2);
   try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
