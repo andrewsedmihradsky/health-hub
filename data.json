@@ -11,12 +11,480 @@
   },
   "weights": [
     {
+      "date": "2026-08-01",
+      "kg": 118.2
+    },
+    {
+      "date": "2026-08-02",
+      "kg": 117.4
+    },
+    {
+      "date": "2026-08-03",
+      "kg": 117.1
+    },
+    {
+      "date": "2026-08-04",
+      "kg": 116.7
+    },
+    {
+      "date": "2026-08-05",
+      "kg": 116.9
+    },
+    {
+      "date": "2026-08-06",
+      "kg": 117.1
+    },
+    {
+      "date": "2026-08-07",
+      "kg": 116.9
+    },
+    {
+      "date": "2026-08-09",
+      "kg": 117.5
+    },
+    {
+      "date": "2026-08-10",
+      "kg": 117.4
+    },
+    {
+      "date": "2026-08-11",
+      "kg": 116.6
+    },
+    {
+      "date": "2026-08-12",
+      "kg": 116.2
+    },
+    {
+      "date": "2026-08-13",
+      "kg": 116.8
+    },
+    {
+      "date": "2026-08-14",
+      "kg": 115.7
+    },
+    {
+      "date": "2026-08-15",
+      "kg": 116.3
+    },
+    {
+      "date": "2026-08-16",
+      "kg": 117.3
+    },
+    {
+      "date": "2026-08-17",
+      "kg": 117.5
+    },
+    {
+      "date": "2026-08-18",
+      "kg": 115.9
+    },
+    {
+      "date": "2026-08-19",
+      "kg": 115.6
+    },
+    {
+      "date": "2026-08-20",
+      "kg": 115.4
+    },
+    {
+      "date": "2026-08-21",
+      "kg": 115.5
+    },
+    {
+      "date": "2026-08-25",
+      "kg": 115.7
+    },
+    {
+      "date": "2026-08-26",
+      "kg": 115.9
+    },
+    {
+      "date": "2026-08-27",
+      "kg": 115.3
+    },
+    {
+      "date": "2026-08-28",
+      "kg": 115.3
+    },
+    {
+      "date": "2026-09-13",
+      "kg": 116.5
+    },
+    {
+      "date": "2026-09-23",
+      "kg": 117.7
+    },
+    {
+      "date": "2026-10-28",
+      "kg": 118.5
+    },
+    {
+      "date": "2026-11-11",
+      "kg": 119.8
+    },
+    {
+      "date": "2026-11-16",
+      "kg": 120.1
+    },
+    {
+      "date": "2026-11-19",
+      "kg": 119.1
+    },
+    {
+      "date": "2026-11-30",
+      "kg": 121.5
+    },
+    {
+      "date": "2026-12-09",
+      "kg": 122.0
+    },
+    {
       "date": "2026-12-12",
       "kg": 123
     }
   ],
   "food": [],
-  "exercise": [],
+  "exercise": [
+    {
+      "date": "2026-07-31",
+      "type": "Bike ride",
+      "minutes": 13,
+      "source": "zepp",
+      "km": 2.9,
+      "kcal": 73
+    },
+    {
+      "date": "2026-08-01",
+      "type": "Bike ride",
+      "minutes": 103,
+      "source": "zepp",
+      "km": 38.5,
+      "kcal": 841
+    },
+    {
+      "date": "2026-08-02",
+      "type": "Bike ride",
+      "minutes": 70,
+      "source": "zepp",
+      "km": 17.0,
+      "kcal": 551
+    },
+    {
+      "date": "2026-08-03",
+      "type": "Bike ride",
+      "minutes": 27,
+      "source": "zepp",
+      "km": 3.4,
+      "kcal": 169
+    },
+    {
+      "date": "2026-08-03",
+      "type": "Bike ride",
+      "minutes": 23,
+      "source": "zepp",
+      "km": 3.0,
+      "kcal": 157
+    },
+    {
+      "date": "2026-08-03",
+      "type": "Bike ride",
+      "minutes": 140,
+      "source": "zepp",
+      "km": 56.6,
+      "kcal": 1306
+    },
+    {
+      "date": "2026-08-04",
+      "type": "Walk",
+      "minutes": 11,
+      "source": "zepp",
+      "km": 0.5,
+      "kcal": 68
+    },
+    {
+      "date": "2026-08-04",
+      "type": "Walk",
+      "minutes": 5,
+      "source": "zepp",
+      "kcal": 31
+    },
+    {
+      "date": "2026-08-05",
+      "type": "Bike ride",
+      "minutes": 70,
+      "source": "zepp",
+      "km": 12.2,
+      "kcal": 424
+    },
+    {
+      "date": "2026-08-06",
+      "type": "Bike ride",
+      "minutes": 54,
+      "source": "zepp",
+      "km": 8.7,
+      "kcal": 446
+    },
+    {
+      "date": "2026-08-06",
+      "type": "Bike ride",
+      "minutes": 105,
+      "source": "zepp",
+      "km": 38.3,
+      "kcal": 836
+    },
+    {
+      "date": "2026-08-10",
+      "type": "Bike ride",
+      "minutes": 125,
+      "source": "zepp",
+      "km": 48.5,
+      "kcal": 1057
+    },
+    {
+      "date": "2026-08-10",
+      "type": "Bike ride",
+      "minutes": 116,
+      "source": "zepp",
+      "km": 48.6,
+      "kcal": 1133
+    },
+    {
+      "date": "2026-08-12",
+      "type": "Bike ride",
+      "minutes": 123,
+      "source": "zepp",
+      "km": 48.5,
+      "kcal": 1178
+    },
+    {
+      "date": "2026-08-12",
+      "type": "Bike ride",
+      "minutes": 115,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 1097
+    },
+    {
+      "date": "2026-08-15",
+      "type": "Bike ride",
+      "minutes": 51,
+      "source": "zepp",
+      "km": 16.6,
+      "kcal": 314
+    },
+    {
+      "date": "2026-08-17",
+      "type": "Bike ride",
+      "minutes": 112,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 1056
+    },
+    {
+      "date": "2026-08-17",
+      "type": "Bike ride",
+      "minutes": 115,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 1115
+    },
+    {
+      "date": "2026-08-20",
+      "type": "Bike ride",
+      "minutes": 117,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 964
+    },
+    {
+      "date": "2026-08-20",
+      "type": "Bike ride",
+      "minutes": 111,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 1107
+    },
+    {
+      "date": "2026-08-22",
+      "type": "Bike ride",
+      "minutes": 97,
+      "source": "zepp",
+      "km": 26.9,
+      "kcal": 758
+    },
+    {
+      "date": "2026-08-23",
+      "type": "Bike ride",
+      "minutes": 87,
+      "source": "zepp",
+      "km": 29.2,
+      "kcal": 448
+    },
+    {
+      "date": "2026-08-24",
+      "type": "Bike ride",
+      "minutes": 121,
+      "source": "zepp",
+      "km": 38.6,
+      "kcal": 857
+    },
+    {
+      "date": "2026-08-26",
+      "type": "Bike ride",
+      "minutes": 126,
+      "source": "zepp",
+      "km": 48.4,
+      "kcal": 1029
+    },
+    {
+      "date": "2026-08-26",
+      "type": "Bike ride",
+      "minutes": 117,
+      "source": "zepp",
+      "km": 50.6,
+      "kcal": 1011
+    },
+    {
+      "date": "2026-08-30",
+      "type": "Bike ride",
+      "minutes": 5,
+      "source": "zepp",
+      "kcal": 31
+    },
+    {
+      "date": "2026-09-10",
+      "type": "Workout",
+      "minutes": 42,
+      "source": "zepp",
+      "kcal": 211
+    },
+    {
+      "date": "2026-09-14",
+      "type": "Bike ride",
+      "minutes": 45,
+      "source": "zepp",
+      "km": 16.4,
+      "kcal": 312
+    },
+    {
+      "date": "2026-10-03",
+      "type": "Bike ride",
+      "minutes": 95,
+      "source": "zepp",
+      "km": 31.7,
+      "kcal": 796
+    },
+    {
+      "date": "2026-10-04",
+      "type": "Bike ride",
+      "minutes": 79,
+      "source": "zepp",
+      "km": 26.6,
+      "kcal": 581
+    },
+    {
+      "date": "2026-10-14",
+      "type": "Bike ride",
+      "minutes": 26,
+      "source": "zepp",
+      "km": 10.8,
+      "kcal": 243
+    },
+    {
+      "date": "2026-10-15",
+      "type": "Bike ride",
+      "minutes": 26,
+      "source": "zepp",
+      "km": 4.8,
+      "kcal": 147
+    },
+    {
+      "date": "2026-10-15",
+      "type": "Bike ride",
+      "minutes": 116,
+      "source": "zepp",
+      "km": 26.4,
+      "kcal": 1191
+    },
+    {
+      "date": "2026-10-19",
+      "type": "Workout",
+      "minutes": 35,
+      "source": "zepp",
+      "kcal": 400
+    },
+    {
+      "date": "2026-10-24",
+      "type": "Bike ride",
+      "minutes": 100,
+      "source": "zepp",
+      "km": 38.1,
+      "kcal": 911
+    },
+    {
+      "date": "2026-10-25",
+      "type": "Bike ride",
+      "minutes": 110,
+      "source": "zepp",
+      "km": 30.9,
+      "kcal": 1389
+    },
+    {
+      "date": "2026-10-27",
+      "type": "Bike ride",
+      "minutes": 98,
+      "source": "zepp",
+      "km": 34.7,
+      "kcal": 1149
+    },
+    {
+      "date": "2026-11-04",
+      "type": "Bike ride",
+      "minutes": 101,
+      "source": "zepp",
+      "km": 18.5,
+      "kcal": 731
+    },
+    {
+      "date": "2026-11-04",
+      "type": "Bike ride",
+      "minutes": 14,
+      "source": "zepp",
+      "km": 1.1,
+      "kcal": 98
+    },
+    {
+      "date": "2026-11-05",
+      "type": "Bike ride",
+      "minutes": 54,
+      "source": "zepp",
+      "km": 13.6,
+      "kcal": 466
+    },
+    {
+      "date": "2026-11-09",
+      "type": "Walk",
+      "minutes": 27,
+      "source": "zepp",
+      "km": 1.8,
+      "kcal": 209
+    },
+    {
+      "date": "2026-11-28",
+      "type": "Bike ride",
+      "minutes": 61,
+      "source": "zepp",
+      "km": 24.4,
+      "kcal": 679
+    },
+    {
+      "date": "2026-12-03",
+      "type": "Bike ride",
+      "minutes": 6,
+      "source": "zepp",
+      "kcal": 45
+    }
+  ],
   "habits": {
     "list": [
       "Logged all food",
@@ -27,5 +495,1073 @@
     ],
     "log": {}
   },
-  "vitals": []
+  "vitals": [],
+  "daily": [
+    {
+      "date": "2026-08-01",
+      "steps": 4629,
+      "sleepMin": 433,
+      "deepMin": 72,
+      "remMin": 82,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-08-02",
+      "steps": 5244,
+      "sleepMin": 528,
+      "deepMin": 100,
+      "remMin": 139,
+      "restingHR": 43
+    },
+    {
+      "date": "2026-08-03",
+      "steps": 2952,
+      "sleepMin": 363,
+      "deepMin": 67,
+      "remMin": 64,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-04",
+      "steps": 25137,
+      "sleepMin": 532,
+      "deepMin": 84,
+      "remMin": 121,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-05",
+      "steps": 4597,
+      "sleepMin": 511,
+      "deepMin": 118,
+      "remMin": 112,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-06",
+      "steps": 6458,
+      "sleepMin": 430,
+      "deepMin": 96,
+      "remMin": 100,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-08-07",
+      "steps": 8593,
+      "sleepMin": 455,
+      "deepMin": 75,
+      "remMin": 109,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-08-08",
+      "steps": 8776,
+      "sleepMin": 489,
+      "deepMin": 95,
+      "remMin": 63,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-09",
+      "steps": 13448,
+      "sleepMin": 414,
+      "deepMin": 80,
+      "remMin": 120,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-10",
+      "steps": 4724,
+      "sleepMin": 262,
+      "deepMin": 42,
+      "remMin": 56,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-08-11",
+      "steps": 6301,
+      "sleepMin": 431,
+      "deepMin": 61,
+      "remMin": 126,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-12",
+      "steps": 4339,
+      "sleepMin": 299,
+      "deepMin": 55,
+      "remMin": 56,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-13",
+      "steps": 10843,
+      "sleepMin": 400,
+      "deepMin": 108,
+      "remMin": 99,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-08-14",
+      "steps": 5875,
+      "sleepMin": 367,
+      "deepMin": 73,
+      "remMin": 100,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-08-15",
+      "steps": 9285,
+      "sleepMin": 464,
+      "deepMin": 88,
+      "remMin": 103,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-08-16",
+      "steps": 11462,
+      "sleepMin": 498,
+      "deepMin": 85,
+      "remMin": 117,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-08-17",
+      "steps": 5029,
+      "sleepMin": 338,
+      "deepMin": 53,
+      "remMin": 44,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-18",
+      "steps": 6346,
+      "sleepMin": 357,
+      "deepMin": 91,
+      "remMin": 72,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-19",
+      "steps": 4857,
+      "sleepMin": 412,
+      "deepMin": 107,
+      "remMin": 105,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-08-20",
+      "steps": 7399,
+      "sleepMin": 312,
+      "deepMin": 2,
+      "remMin": 0,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-08-21",
+      "steps": 7846,
+      "sleepMin": 421,
+      "deepMin": 64,
+      "remMin": 106,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-08-22",
+      "steps": 8648,
+      "sleepMin": 330,
+      "deepMin": 79,
+      "remMin": 89,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-23",
+      "steps": 7045,
+      "sleepMin": 300,
+      "deepMin": 49,
+      "remMin": 69,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-24",
+      "steps": 14657,
+      "sleepMin": 251,
+      "deepMin": 53,
+      "remMin": 74,
+      "restingHR": 43
+    },
+    {
+      "date": "2026-08-25",
+      "steps": 4719,
+      "sleepMin": 370,
+      "deepMin": 36,
+      "remMin": 108,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-08-26",
+      "steps": 10430,
+      "sleepMin": 340,
+      "deepMin": 61,
+      "remMin": 70,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-08-27",
+      "steps": 8993,
+      "sleepMin": 458,
+      "deepMin": 100,
+      "remMin": 136,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-08-28",
+      "steps": 7029,
+      "sleepMin": 411,
+      "deepMin": 106,
+      "remMin": 103,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-29",
+      "steps": 8225,
+      "sleepMin": 485,
+      "deepMin": 60,
+      "remMin": 120,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-08-30",
+      "steps": 5829,
+      "sleepMin": 468,
+      "deepMin": 71,
+      "remMin": 151,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-08-31",
+      "steps": 6186,
+      "sleepMin": 202,
+      "deepMin": 25,
+      "remMin": 19,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-09-01",
+      "steps": 9129,
+      "sleepMin": 401,
+      "deepMin": 46,
+      "remMin": 96,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-02",
+      "steps": 11092,
+      "sleepMin": 258,
+      "deepMin": 50,
+      "remMin": 90,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-09-03",
+      "steps": 9045,
+      "sleepMin": 385,
+      "deepMin": 67,
+      "remMin": 107,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-09-04",
+      "steps": 17308,
+      "sleepMin": 270,
+      "deepMin": 23,
+      "remMin": 79,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-09-05",
+      "steps": 13918,
+      "sleepMin": 286,
+      "deepMin": 35,
+      "remMin": 122,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-09-06",
+      "steps": 4361,
+      "sleepMin": 476,
+      "deepMin": 81,
+      "remMin": 134,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-09-07",
+      "steps": 13013,
+      "sleepMin": 474,
+      "deepMin": 87,
+      "remMin": 65,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-09-08",
+      "steps": 13100,
+      "sleepMin": 213,
+      "deepMin": 78,
+      "remMin": 35,
+      "restingHR": 54
+    },
+    {
+      "date": "2026-09-09",
+      "steps": 25851,
+      "sleepMin": 392,
+      "deepMin": 75,
+      "remMin": 108,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-09-10",
+      "steps": 27411,
+      "sleepMin": 307,
+      "deepMin": 88,
+      "remMin": 57,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-09-11",
+      "steps": 9955,
+      "sleepMin": 323,
+      "deepMin": 66,
+      "remMin": 92,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-09-12",
+      "steps": 11182,
+      "sleepMin": 549,
+      "deepMin": 108,
+      "remMin": 145,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-13",
+      "steps": 8482,
+      "sleepMin": 359,
+      "deepMin": 55,
+      "remMin": 74,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-09-14",
+      "steps": 11487,
+      "sleepMin": 371,
+      "deepMin": 43,
+      "remMin": 120,
+      "restingHR": 56
+    },
+    {
+      "date": "2026-09-15",
+      "steps": 9584,
+      "sleepMin": 478,
+      "deepMin": 83,
+      "remMin": 115,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-09-16",
+      "steps": 7528,
+      "sleepMin": 448,
+      "deepMin": 90,
+      "remMin": 102,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-09-17",
+      "steps": 7207,
+      "sleepMin": 360,
+      "deepMin": 66,
+      "remMin": 117,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-18",
+      "steps": 5497,
+      "sleepMin": 411,
+      "deepMin": 56,
+      "remMin": 151,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-09-19",
+      "steps": 7805,
+      "sleepMin": 507,
+      "deepMin": 109,
+      "remMin": 111,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-09-20",
+      "steps": 6324,
+      "sleepMin": 358,
+      "deepMin": 70,
+      "remMin": 77,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-09-21",
+      "steps": 5730,
+      "sleepMin": 315,
+      "deepMin": 82,
+      "remMin": 86,
+      "restingHR": 53
+    },
+    {
+      "date": "2026-09-22",
+      "steps": 6671,
+      "sleepMin": 435,
+      "deepMin": 97,
+      "remMin": 133,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-23",
+      "steps": 11538,
+      "sleepMin": 354,
+      "deepMin": 80,
+      "remMin": 70,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-24",
+      "steps": 6714,
+      "sleepMin": 435,
+      "deepMin": 71,
+      "remMin": 107,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-09-25",
+      "steps": 18500,
+      "sleepMin": 235,
+      "deepMin": 32,
+      "remMin": 65,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-09-26",
+      "steps": 23516,
+      "sleepMin": 512,
+      "deepMin": 81,
+      "remMin": 124,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-09-27",
+      "steps": 18285,
+      "sleepMin": 449,
+      "deepMin": 98,
+      "remMin": 100,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-09-28",
+      "steps": 4074,
+      "sleepMin": 489,
+      "deepMin": 103,
+      "remMin": 117,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-09-29",
+      "steps": 5200,
+      "sleepMin": 399,
+      "deepMin": 94,
+      "remMin": 127,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-09-30",
+      "steps": 6206,
+      "sleepMin": 465,
+      "deepMin": 69,
+      "remMin": 138,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-01",
+      "steps": 6459,
+      "sleepMin": 423,
+      "deepMin": 103,
+      "remMin": 93,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-10-02",
+      "steps": 6029,
+      "sleepMin": 455,
+      "deepMin": 114,
+      "remMin": 104,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-10-03",
+      "steps": 4892,
+      "sleepMin": 397,
+      "deepMin": 59,
+      "remMin": 111,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-04",
+      "steps": 7089,
+      "sleepMin": 359,
+      "deepMin": 94,
+      "remMin": 72,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-05",
+      "steps": 5291,
+      "sleepMin": 346,
+      "deepMin": 84,
+      "remMin": 59,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-10-06",
+      "steps": 4663,
+      "sleepMin": 366,
+      "deepMin": 65,
+      "remMin": 91,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-07",
+      "steps": 7689,
+      "sleepMin": 303,
+      "deepMin": 123,
+      "remMin": 62,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-10-08",
+      "steps": 7568,
+      "sleepMin": 367,
+      "deepMin": 80,
+      "remMin": 94,
+      "restingHR": 56
+    },
+    {
+      "date": "2026-10-09",
+      "steps": 13846,
+      "sleepMin": 451,
+      "deepMin": 97,
+      "remMin": 123,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-10",
+      "steps": 7330,
+      "sleepMin": 363,
+      "deepMin": 65,
+      "remMin": 60,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-11",
+      "steps": 3828,
+      "sleepMin": 539,
+      "deepMin": 100,
+      "remMin": 129,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-12",
+      "steps": 11597,
+      "sleepMin": 510,
+      "deepMin": 68,
+      "remMin": 109,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-13",
+      "steps": 12031,
+      "sleepMin": 141,
+      "deepMin": 22,
+      "remMin": 21,
+      "restingHR": 57
+    },
+    {
+      "date": "2026-10-14",
+      "steps": 10995,
+      "sleepMin": 386,
+      "deepMin": 90,
+      "remMin": 83,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-10-15",
+      "steps": 9819,
+      "sleepMin": 253,
+      "deepMin": 61,
+      "remMin": 69,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-10-16",
+      "steps": 12840,
+      "sleepMin": 383,
+      "deepMin": 89,
+      "remMin": 95,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-17",
+      "steps": 5820,
+      "sleepMin": 492,
+      "deepMin": 78,
+      "remMin": 130,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-18",
+      "steps": 4141,
+      "sleepMin": 495,
+      "deepMin": 91,
+      "remMin": 150,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-19",
+      "steps": 6462,
+      "sleepMin": 422,
+      "deepMin": 64,
+      "remMin": 107,
+      "restingHR": 53
+    },
+    {
+      "date": "2026-10-20",
+      "steps": 6547,
+      "sleepMin": 425,
+      "deepMin": 69,
+      "remMin": 140,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-21",
+      "steps": 6706,
+      "sleepMin": 386,
+      "deepMin": 95,
+      "remMin": 67,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-10-22",
+      "steps": 5368,
+      "sleepMin": 417,
+      "deepMin": 80,
+      "remMin": 118,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-10-23",
+      "steps": 4602,
+      "sleepMin": 302,
+      "deepMin": 44,
+      "remMin": 94,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-24",
+      "steps": 6186,
+      "sleepMin": 343,
+      "deepMin": 89,
+      "remMin": 90,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-25",
+      "steps": 4966,
+      "sleepMin": 412,
+      "deepMin": 96,
+      "remMin": 107,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-26",
+      "steps": 7884,
+      "sleepMin": 336,
+      "deepMin": 61,
+      "remMin": 104,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-10-27",
+      "steps": 5514,
+      "sleepMin": 315,
+      "deepMin": 63,
+      "remMin": 74,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-10-28",
+      "steps": 7606,
+      "sleepMin": 431,
+      "deepMin": 86,
+      "remMin": 140,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-10-29",
+      "steps": 9390,
+      "sleepMin": 338,
+      "deepMin": 48,
+      "remMin": 109,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-10-30",
+      "steps": 9218,
+      "sleepMin": 360,
+      "deepMin": 66,
+      "remMin": 95,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-10-31",
+      "steps": 13070,
+      "sleepMin": 433,
+      "deepMin": 82,
+      "remMin": 106,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-01",
+      "steps": 7683,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-11-02",
+      "steps": 5662,
+      "sleepMin": 371,
+      "deepMin": 79,
+      "remMin": 88,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-11-03",
+      "steps": 6785,
+      "sleepMin": 298,
+      "deepMin": 34,
+      "remMin": 67,
+      "restingHR": 51
+    },
+    {
+      "date": "2026-11-04",
+      "steps": 7390,
+      "sleepMin": 386,
+      "deepMin": 60,
+      "remMin": 93,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-11-05",
+      "steps": 7983,
+      "sleepMin": 481,
+      "deepMin": 82,
+      "remMin": 100,
+      "restingHR": 56
+    },
+    {
+      "date": "2026-11-06",
+      "steps": 4960,
+      "sleepMin": 372,
+      "deepMin": 52,
+      "remMin": 100,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-11-07",
+      "steps": 6682,
+      "sleepMin": 426,
+      "deepMin": 76,
+      "remMin": 107,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-08",
+      "steps": 7048,
+      "sleepMin": 531,
+      "deepMin": 70,
+      "remMin": 128,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-11-09",
+      "steps": 8354,
+      "sleepMin": 421,
+      "deepMin": 86,
+      "remMin": 95,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-10",
+      "steps": 8059,
+      "sleepMin": 408,
+      "deepMin": 93,
+      "remMin": 111,
+      "restingHR": 46
+    },
+    {
+      "date": "2026-11-11",
+      "steps": 6129,
+      "sleepMin": 387,
+      "deepMin": 96,
+      "remMin": 122,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-12",
+      "steps": 8457,
+      "sleepMin": 527,
+      "deepMin": 117,
+      "remMin": 123,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-11-13",
+      "steps": 14262,
+      "sleepMin": 383,
+      "deepMin": 69,
+      "remMin": 96,
+      "restingHR": 45
+    },
+    {
+      "date": "2026-11-14",
+      "steps": 7189,
+      "sleepMin": 454,
+      "deepMin": 77,
+      "remMin": 100,
+      "restingHR": 44
+    },
+    {
+      "date": "2026-11-15",
+      "steps": 5770,
+      "sleepMin": 357,
+      "deepMin": 60,
+      "remMin": 97,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-11-16",
+      "steps": 5190,
+      "sleepMin": 391,
+      "deepMin": 42,
+      "remMin": 88,
+      "restingHR": 54
+    },
+    {
+      "date": "2026-11-17",
+      "steps": 3931,
+      "sleepMin": 457,
+      "deepMin": 66,
+      "remMin": 133,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-18",
+      "steps": 2775,
+      "sleepMin": 600,
+      "deepMin": 105,
+      "remMin": 141,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-19",
+      "steps": 5571,
+      "sleepMin": 342,
+      "deepMin": 82,
+      "remMin": 56,
+      "restingHR": 47
+    },
+    {
+      "date": "2026-11-20",
+      "steps": 6113,
+      "sleepMin": 307,
+      "deepMin": 33,
+      "remMin": 78,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-11-21",
+      "steps": 6831,
+      "sleepMin": 433,
+      "deepMin": 93,
+      "remMin": 106,
+      "restingHR": 57
+    },
+    {
+      "date": "2026-11-22",
+      "steps": 8980,
+      "sleepMin": 479,
+      "deepMin": 92,
+      "remMin": 90,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-11-23",
+      "steps": 6688,
+      "sleepMin": 338,
+      "deepMin": 45,
+      "remMin": 113,
+      "restingHR": 55
+    },
+    {
+      "date": "2026-11-24",
+      "steps": 6661,
+      "sleepMin": 469,
+      "deepMin": 40,
+      "remMin": 182,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-25",
+      "steps": 5855,
+      "sleepMin": 393,
+      "deepMin": 72,
+      "remMin": 79,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-11-26",
+      "steps": 7706,
+      "sleepMin": 463,
+      "deepMin": 80,
+      "remMin": 140,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-11-27",
+      "steps": 6081,
+      "sleepMin": 399,
+      "deepMin": 96,
+      "remMin": 118,
+      "restingHR": 53
+    },
+    {
+      "date": "2026-11-28",
+      "steps": 4916,
+      "sleepMin": 497,
+      "deepMin": 72,
+      "remMin": 141,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-11-29",
+      "steps": 7373,
+      "sleepMin": 534,
+      "deepMin": 64,
+      "remMin": 148,
+      "restingHR": 56
+    },
+    {
+      "date": "2026-11-30",
+      "steps": 4165,
+      "sleepMin": 456,
+      "deepMin": 106,
+      "remMin": 159,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-12-01",
+      "steps": 5309,
+      "sleepMin": 455,
+      "deepMin": 86,
+      "remMin": 119,
+      "restingHR": 48
+    },
+    {
+      "date": "2026-12-02",
+      "steps": 6405,
+      "sleepMin": 392,
+      "deepMin": 89,
+      "remMin": 97,
+      "restingHR": 53
+    },
+    {
+      "date": "2026-12-03",
+      "steps": 5680,
+      "sleepMin": 480,
+      "deepMin": 65,
+      "remMin": 128,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-12-04",
+      "steps": 6564,
+      "sleepMin": 398,
+      "deepMin": 118,
+      "remMin": 99,
+      "restingHR": 58
+    },
+    {
+      "date": "2026-12-05",
+      "steps": 4890,
+      "restingHR": 59
+    },
+    {
+      "date": "2026-12-06",
+      "steps": 6324,
+      "sleepMin": 449,
+      "deepMin": 77,
+      "remMin": 159,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-12-07",
+      "steps": 6260,
+      "sleepMin": 386,
+      "deepMin": 79,
+      "remMin": 111,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-12-08",
+      "steps": 10405,
+      "sleepMin": 414,
+      "deepMin": 56,
+      "remMin": 113,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-12-09",
+      "steps": 10004,
+      "sleepMin": 369,
+      "deepMin": 75,
+      "remMin": 85,
+      "restingHR": 50
+    },
+    {
+      "date": "2026-12-10",
+      "steps": 6821,
+      "sleepMin": 457,
+      "deepMin": 93,
+      "remMin": 129,
+      "restingHR": 49
+    },
+    {
+      "date": "2026-12-11",
+      "steps": 7826,
+      "sleepMin": 373,
+      "deepMin": 83,
+      "remMin": 106,
+      "restingHR": 52
+    },
+    {
+      "date": "2026-12-12",
+      "steps": 4712,
+      "sleepMin": 446,
+      "deepMin": 53,
+      "remMin": 159,
+      "restingHR": 52
+    }
+  ]
 }

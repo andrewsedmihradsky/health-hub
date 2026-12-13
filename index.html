@@ -82,6 +82,16 @@
     <div class="tiles" id="weekTiles"></div>
   </section>
 
+  <section class="card">
+    <h2>Steps &amp; sleep <small>last 30 days · from your Amazfit watch</small></h2>
+    <div class="tiles" id="dailyTiles"></div>
+    <div id="dailyEmpty"></div>
+    <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+      <div class="chart-wrap"><canvas id="stepsChart"></canvas></div>
+      <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
+    </div>
+  </section>
+
   <section class="card half">
     <h2>Exercise <small>minutes per week, by week starting</small></h2>
     <div id="exEmpty"></div>
@@ -140,6 +150,7 @@ function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); }
 function merged() {
   const d = structuredClone(base), l = loadLocal();
   for (const k of ['weights','food','exercise','vitals']) d[k] = [...(d[k]||[]), ...((l[k])||[])];
+  d.daily = d.daily || [];
   d.habits = d.habits || { list: [], log: {} };
   d.habits.log = { ...(d.habits.log||{}) };
   for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items;
@@ -251,7 +262,29 @@ function render() {
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true } } } });
   const recentEx = d.exercise.slice(-5).reverse();
   document.getElementById('exTable').innerHTML = recentEx.length ?
-    '<tr><th>Date</th><th>Activity</th><th>Minutes</th></tr>' + recentEx.map(e => `<tr><td>${e.date}</td><td>${e.type||''}</td><td>${e.minutes}</td></tr>`).join('') : '';
+    '<tr><th>Date</th><th>Activity</th><th>Minutes</th><th>Distance</th></tr>' + recentEx.map(e => `<tr><td>${e.date}</td><td>${e.type||''}</td><td>${e.minutes}</td><td>${e.km ? e.km + ' km' : '—'}</td></tr>`).join('') : '';
+
+  // Steps & sleep
+  const D = d.daily, d30 = lastNDays(30), byDay = Object.fromEntries(D.map(x => [x.date, x]));
+  const last7 = lastNDays(7).map(x => byDay[x]).filter(Boolean);
+  const avg = k => { const v = last7.map(x => x[k]).filter(v => v != null); return v.length ? sum(v) / v.length : null; };
+  const hm = m => m == null ? '—' : `${Math.floor(m/60)}h ${String(Math.round(m%60)).padStart(2,'0')}m`;
+  const lastHR = [...D].reverse().find(x => x.restingHR);
+  document.getElementById('dailyTiles').innerHTML =
+    tile('Avg steps', avg('steps') != null ? fmt(avg('steps'),0) : '—', 'last 7 days', avg('steps') >= 7000 ? 'good' : '') +
+    tile('Avg sleep', hm(avg('sleepMin')), 'last 7 days', avg('sleepMin') >= 420 ? 'good' : avg('sleepMin') != null ? 'bad' : '') +
+    tile('Deep + REM', hm(avg('deepMin') != null ? avg('deepMin') + (avg('remMin')||0) : null), 'avg per night') +
+    tile('Resting HR', lastHR ? lastHR.restingHR + ' bpm' : '—', 'overnight low, est.');
+  document.getElementById('dailyEmpty').innerHTML = D.length ? '' : '<div class="empty">No watch data yet. Send your Zepp export to Claude to add it.</div>';
+  const opts = (title) => ({ maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, title: { display: true, text: title } }, scales: { y: { beginAtZero: true } } });
+  chart('stepsChart', { data: { labels: d30.map(x => x.slice(5)), datasets: [
+    { type: 'bar', label: 'Steps', data: d30.map(x => byDay[x]?.steps ?? null), backgroundColor: css('--accent'), borderRadius: 3 },
+    { type: 'line', label: '7,000 steps', data: d30.map(() => 7000), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] }, options: opts('Steps') });
+  chart('sleepChart', { data: { labels: d30.map(x => x.slice(5)), datasets: [
+    { type: 'bar', label: 'Deep', data: d30.map(x => byDay[x] ? byDay[x].deepMin/60 : null), backgroundColor: css('--accent'), stack: 's' },
+    { type: 'bar', label: 'REM', data: d30.map(x => byDay[x] ? (byDay[x].remMin||0)/60 : null), backgroundColor: '#7fb8d6', stack: 's' },
+    { type: 'bar', label: 'Light', data: d30.map(x => byDay[x] ? (byDay[x].sleepMin - byDay[x].deepMin - (byDay[x].remMin||0))/60 : null), backgroundColor: css('--line'), stack: 's' } ] },
+    options: { ...opts('Sleep (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
 
   // Habits
   const hd = lastNDays(14);
@@ -265,7 +298,7 @@ function render() {
   const bp = lastOf('systolic'), hr = lastOf('restingHR'), waist = lastOf('waistCm');
   document.getElementById('vitalTiles').innerHTML =
     tile('Blood pressure', bp ? `${bp.systolic}/${bp.diastolic}` : '—', bp ? bp.date : 'not logged yet') +
-    tile('Resting heart rate', hr ? hr.restingHR + ' bpm' : '—', hr ? hr.date : 'not logged yet') +
+    (hr ? tile('Resting heart rate', hr.restingHR + ' bpm', hr.date) : (() => { const dh = [...d.daily].reverse().find(x => x.restingHR); return tile('Resting heart rate', dh ? dh.restingHR + ' bpm' : '—', dh ? dh.date + ' · watch, overnight low' : 'not logged yet'); })()) +
     tile('Waist', waist ? fmt(waist.waistCm) + ' cm' : '—', waist ? waist.date : 'not logged yet');
   document.getElementById('vitalTable').innerHTML = V.length ?
     '<tr><th>Date</th><th>BP</th><th>Resting HR</th><th>Waist</th></tr>' + [...V].reverse().slice(0,8).map(v =>
