@@ -9,17 +9,20 @@
   :root {
     --bg: #f6f7f4; --card: #ffffff; --ink: #1d2320; --muted: #66706b; --line: #e3e6e1;
     --accent: #2f7d5b; --accent-soft: #e4f1ea; --warn: #b5622a; --warn-soft: #fbeee4;
+    /* Colour coding: blue = good, vermillion = needs work (Okabe-Ito, easy to tell apart with colour blindness) */
+    --good: #0072B2; --good-soft: #e1eef7; --bad: #D55E00; --bad-soft: #fbe9dc;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2b322e;
-      --accent: #5cbf8e; --accent-soft: #1f3329; --warn: #e2945e; --warn-soft: #3a2a1f; }
+      --accent: #5cbf8e; --accent-soft: #1f3329; --warn: #e2945e; --warn-soft: #3a2a1f;
+      --good: #56B4E9; --good-soft: #17303f; --bad: #F07B3F; --bad-soft: #3d2416; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
   header { padding: 28px 20px 8px; max-width: 1100px; margin: 0 auto; }
   header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .title-cal { font-size: 15px; font-weight: 600; letter-spacing: 0; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
-  .title-cal.over { background: var(--warn-soft); color: var(--warn); }
+  .title-cal { font-size: 15px; font-weight: 600; letter-spacing: 0; background: var(--good-soft); color: var(--good); border-radius: 99px; padding: 4px 12px; font-variant-numeric: tabular-nums; }
+  .title-cal.over { background: var(--bad-soft); color: var(--bad); }
   .title-cal:empty { display: none; }
   header p { margin: 4px 0 0; color: var(--muted); }
   main { max-width: 1100px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
@@ -32,7 +35,7 @@
   .tile .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
   .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .tile .sub { font-size: 12px; color: var(--muted); }
-  .good { color: var(--accent); } .bad { color: var(--warn); }
+  .good { color: var(--good); } .bad { color: var(--bad); }
   .empty { color: var(--muted); font-size: 14px; background: var(--bg); border-radius: 10px; padding: 14px; }
   .chart-wrap { position: relative; height: 260px; margin-top: 12px; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
@@ -61,7 +64,7 @@
   /* Food library */
   .lib-bar { display: grid; gap: 10px; grid-template-columns: 2fr 1fr 1fr; align-items: end; }
   @media (max-width: 600px) { .lib-bar { grid-template-columns: 1fr 1fr; } .lib-bar .search { grid-column: span 2; } }
-  .food-list { margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; max-height: 440px; overflow-y: auto; }
+  .food-list { position: relative; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
   .food-row { display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border-bottom: 1px solid var(--line); }
   .food-row:last-child { border-bottom: none; }
   .food-row.on { background: var(--accent-soft); }
@@ -90,10 +93,7 @@
   .zone-key i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
   .chip { font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
   .chip.mood { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-  .sleep-table { margin-top: 12px; overflow-x: auto; }
-  .sleep-table td, .sleep-table th { white-space: nowrap; }
-  .sleep-table td.tags { color: var(--muted); font-size: 13px; }
-  .eaten table td:last-child { width: 30px; text-align: right; }
+    .eaten table td:last-child { width: 30px; text-align: right; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
   .seg button { background: transparent; color: var(--muted); border-radius: 0; padding: 8px 16px; }
   .seg button.on { background: var(--accent); color: #fff; }
@@ -102,6 +102,8 @@
   .wo b { font-size: 15px; }
   .wo .meta { font-size: 13px; color: var(--muted); }
   .wo ul { margin: 2px 0 4px; padding-left: 18px; font-size: 13px; }
+  .wo-type { font-size: 22px; font-weight: 650; margin: 2px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .wo-type small { font-size: 13px; font-weight: 400; color: var(--muted); }
   .wo ul span { color: var(--muted); }
   a.btn-link { display: inline-block; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; font-weight: 600; }
   .wo .row { margin-top: auto; padding-top: 6px; }
@@ -154,7 +156,6 @@
     <div class="chips" id="sleepChips"></div>
     <div class="tiles" id="sleepWeekTiles" style="margin-top:12px"></div>
     <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
-    <div class="sleep-table"><table id="sleepTable"></table></div>
     <div class="note" style="margin-top:8px">To log a night, send Claude a screenshot of your Zepp sleep screen in the Health Hub chat. Goal: 7+ hours asleep.</div>
   </section>
 
@@ -163,7 +164,6 @@
     <div id="exEmpty"></div>
     <div id="lastWorkout"></div>
     <div class="chart-wrap"><canvas id="exChart"></canvas></div>
-    <table id="exTable"></table>
   </section>
 
   <section class="card" id="strengthCard">
@@ -232,6 +232,9 @@ const DEFAULT_FOODS = [
   {"id": "coke-zero-can", "name": "Coke Zero", "serving": "1 can (355 ml)", "calories": 0, "protein": 0, "carbs": 0, "fat": 0}
 ];
 const EXC = '30 EXC';
+// Colour-blind-safe palette (Okabe-Ito) used for every chart
+const CB = { blue: '#0072B2', sky: '#56B4E9', yellow: '#F0E442', vermillion: '#D55E00', orange: '#E69F00' };
+const STEP_GOAL = 10000;
 const charts = {};
 let base = null;
 
@@ -278,6 +281,15 @@ const fmt = (v, dp=1) => v == null || isNaN(v) ? '—' : Number(v).toFixed(dp).r
 const sum = a => a.reduce((x,y) => x + (+y||0), 0);
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
+// Friendly name and icon for a workout type from Zepp
+function activity(type) {
+  const t = (type || '').toLowerCase();
+  const A = [[/bike|cycl|ride|spin/, 'Cycling', '🚴'], [/walk/, 'Walking', '🚶'], [/hike/, 'Hiking', '🥾'], [/run|jog/, 'Running', '🏃'],
+    [/swim/, 'Swimming', '🏊'], [/strength|weight|lift|kettlebell/, 'Strength training', '🏋️'], [/row/, 'Rowing', '🚣'], [/ellip/, 'Elliptical', '⚙️'],
+    [/yoga|stretch/, 'Yoga / stretching', '🧘'], [/workout|training/, 'General workout', '💪']];
+  const m = A.find(([re]) => re.test(t));
+  return m ? { name: m[1], icon: m[2] } : { name: type || 'Workout', icon: '💪' };
+}
 function tile(label, value, sub='', cls='') {
   return `<div class="tile"><div class="label">${label}</div><div class="value ${cls}">${value}</div><div class="sub">${sub}</div></div>`;
 }
@@ -332,17 +344,20 @@ function render() {
   const exByWeek = weeks.map(ws => sum(d.exercise.filter(e => e.date >= ws && e.date <= addDays(ws,6)).map(e => e.minutes)));
   document.getElementById('exEmpty').innerHTML = d.exercise.length ? '' : '<div class="empty">No workouts logged yet.</div>';
   chart('exChart', { data: { labels: weeks.map(w => w.slice(5)), datasets: [
-    { type: 'bar', label: 'Minutes', data: exByWeek, backgroundColor: css('--accent'), borderRadius: 4 },
+    { type: 'bar', label: 'Minutes (red under target · blue on target)', data: exByWeek, backgroundColor: exByWeek.map(m => m >= (p.exerciseMinutesPerWeekTarget || Infinity) ? CB.blue : CB.vermillion), borderRadius: 4 },
     { type: 'line', label: 'Target', data: weeks.map(() => p.exerciseMinutesPerWeekTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true } } } });
   // Last workout detail (from a Zepp workout screenshot)
-  const lw = [...d.exercise].reverse().find(e => e.avgHR || e.trainingLoad);
+  const lw = d.exercise.at(-1);
+  document.getElementById('lastWorkout').innerHTML = '';
   if (lw) {
-    const ZC = [['light','Light','#8b7cf6'],['intensive','Intensive','#3b82f6'],['aerobic','Aerobic','#14b8a6'],['anaerobic','Anaerobic','#f59e0b'],['vo2max','VO₂ max','#ef4444']];
+    // Heart-rate zones run light → hardest as a light-to-dark ramp (viridis), readable with colour blindness
+    const ZC = [['light','Light','#FDE725'],['intensive','Intensive','#5EC962'],['aerobic','Aerobic','#21918C'],['anaerobic','Anaerobic','#3B528B'],['vo2max','VO₂ max','#440154']];
     const z = lw.hrZonesMin || {}, zt = sum(ZC.map(([k]) => z[k]||0));
     const teWord = v => v == null ? '' : v >= 5 ? 'excessive' : v >= 4 ? 'highly improving' : v >= 3 ? 'improving' : v >= 2 ? 'maintaining' : v >= 1 ? 'minor' : 'none';
     document.getElementById('lastWorkout').innerHTML =
-      `<h2 style="font-size:14px;margin:4px 0 8px">Last workout <small>${lw.date}${lw.startTime ? ' · ' + lw.startTime : ''} · ${lw.type||''}</small></h2><div class="tiles">` +
+      `<h2 style="font-size:14px;margin:4px 0 4px">Last workout <small>${lw.date}${lw.startTime ? ' · ' + lw.startTime : ''}</small></h2>` +
+      `<div class="wo-type">${activity(lw.type).icon} ${esc(activity(lw.type).name)}${activity(lw.type).name !== (lw.type || '') && lw.type ? ` <small>(${esc(lw.type)} in Zepp)</small>` : ''}</div><div class="tiles">` +
       tile('Time', lw.minutes + ' min', lw.km ? `${lw.km} km${lw.avgKmh ? ' · ' + lw.avgKmh + ' km/h avg' : ''}` : '') +
       tile('Heart rate', lw.avgHR ? lw.avgHR + ' bpm' : '—', lw.maxHR ? `avg · max ${lw.maxHR}` : '') +
       tile('Burned', lw.kcal ? lw.kcal + ' kcal' : '—', 'watch estimate') +
@@ -350,9 +365,6 @@ function render() {
       '</div>' + (zt ? '<div class="zones">' + ZC.map(([k,,c]) => z[k] ? `<div style="width:${z[k]/zt*100}%;background:${c}" title="${k}: ${fmt(z[k],0)} min"></div>` : '').join('') + '</div>' +
       '<div class="zone-key">' + ZC.map(([k,l,c]) => z[k] ? `<span><i style="background:${c}"></i>${l} ${fmt(z[k],0)} min</span>` : '').join('') + '</div>' : '');
   }
-  const recentEx = d.exercise.slice(-5).reverse();
-  document.getElementById('exTable').innerHTML = recentEx.length ?
-    '<tr><th>Date</th><th>Activity</th><th>Minutes</th><th>Distance</th></tr>' + recentEx.map(e => `<tr><td>${e.date}</td><td>${e.type||''}</td><td>${e.minutes}</td><td>${e.km ? e.km + ' km' : '—'}</td></tr>`).join('') : '';
 
   // Steps & sleep
   const D = d.daily, d30 = lastNDays(30), byDay = Object.fromEntries(D.map(x => [x.date, x]));
@@ -361,13 +373,13 @@ function render() {
   const hm = m => m == null ? '—' : `${Math.floor(m/60)}h ${String(Math.round(m%60)).padStart(2,'0')}m`;
   const lastHR = [...D].reverse().find(x => x.restingHR);
   document.getElementById('dailyTiles').innerHTML =
-    tile('Avg steps', avg('steps') != null ? fmt(avg('steps'),0) : '—', 'last 7 days', avg('steps') >= 7000 ? 'good' : '') +
+    tile('Avg steps', avg('steps') != null ? fmt(avg('steps'),0) : '—', 'last 7 days · goal 10,000', avg('steps') != null ? (avg('steps') >= STEP_GOAL ? 'good' : 'bad') : '') +
     tile('Resting HR', lastHR ? lastHR.restingHR + ' bpm' : '—', 'overnight low, est.');
   document.getElementById('dailyEmpty').innerHTML = D.length ? '' : '<div class="empty">No watch data yet. Send your Zepp export to Claude to add it.</div>';
   const opts = (title) => ({ maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } }, title: { display: true, text: title } }, scales: { y: { beginAtZero: true } } });
   chart('stepsChart', { data: { labels: d30.map(x => x.slice(5)), datasets: [
-    { type: 'bar', label: 'Steps', data: d30.map(x => byDay[x]?.steps ?? null), backgroundColor: css('--accent'), borderRadius: 3 },
-    { type: 'line', label: '7,000 steps', data: d30.map(() => 7000), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] }, options: opts('Steps') });
+    { type: 'bar', label: 'Steps (red under 10,000 · blue at 10,000+)', data: d30.map(x => byDay[x]?.steps ?? null), backgroundColor: d30.map(x => (byDay[x]?.steps ?? 0) >= STEP_GOAL ? CB.blue : CB.vermillion), borderRadius: 3 },
+    { type: 'line', label: '10,000 steps', data: d30.map(() => STEP_GOAL), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] }, options: opts('Steps') });
   renderSleep(D, byDay, hm, opts);
 
   // Habits (today only)
@@ -414,17 +426,13 @@ function renderSleep(D, byDay, hm, opts) {
 
   const d14 = lastNDays(14), h = (x, k) => byDay[x] && byDay[x].sleepMin != null ? (byDay[x][k] || 0) / 60 : null;
   chart('sleepChart', { data: { labels: d14.map(x => x.slice(5)), datasets: [
-    { type: 'bar', label: 'Deep', data: d14.map(x => h(x, 'deepMin')), backgroundColor: css('--accent'), stack: 's' },
-    { type: 'bar', label: 'REM', data: d14.map(x => h(x, 'remMin')), backgroundColor: '#7fb8d6', stack: 's' },
-    { type: 'bar', label: 'Light', data: d14.map(x => byDay[x] && byDay[x].sleepMin != null ? (byDay[x].sleepMin - (byDay[x].deepMin||0) - (byDay[x].remMin||0)) / 60 : null), backgroundColor: css('--line'), stack: 's' },
-    { type: 'bar', label: 'Awake', data: d14.map(x => h(x, 'awakeMin') || null), backgroundColor: css('--warn'), stack: 's' },
+    // Colour-blind-safe (Okabe-Ito): dark blue, yellow, sky blue, vermillion; thin card-coloured borders separate the stacks
+    { type: 'bar', label: 'Deep', data: d14.map(x => h(x, 'deepMin')), backgroundColor: CB.blue, borderColor: css('--card'), borderWidth: 1, stack: 's' },
+    { type: 'bar', label: 'REM', data: d14.map(x => h(x, 'remMin')), backgroundColor: CB.yellow, borderColor: css('--card'), borderWidth: 1, stack: 's' },
+    { type: 'bar', label: 'Light', data: d14.map(x => byDay[x] && byDay[x].sleepMin != null ? (byDay[x].sleepMin - (byDay[x].deepMin||0) - (byDay[x].remMin||0)) / 60 : null), backgroundColor: CB.sky, borderColor: css('--card'), borderWidth: 1, stack: 's' },
+    { type: 'bar', label: 'Awake', data: d14.map(x => h(x, 'awakeMin') || null), backgroundColor: CB.vermillion, borderColor: css('--card'), borderWidth: 1, stack: 's' },
     { type: 'line', label: '7 h goal', data: d14.map(() => 7), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
     options: { ...opts('Sleep, last 14 nights (hours)'), scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } } } });
-
-  const recent = nights.slice(-7).reverse();
-  document.getElementById('sleepTable').innerHTML = recent.length ?
-    '<tr><th>Night</th><th>Asleep</th><th>Bed → wake</th><th>Wakes</th><th>Notes</th></tr>' + recent.map(x =>
-      `<tr><td>${x.date.slice(5)}</td><td class="${ok(x.sleepMin)}">${hm(x.sleepMin)}</td><td>${x.bedtime ? x.bedtime + ' → ' + x.wakeTime : '—'}</td><td>${x.wakeups ?? '—'}</td><td class="tags">${esc([...(x.sleepTags||[]), x.wakeMood ? 'woke ' + x.wakeMood.toLowerCase() : ''].filter(Boolean).join(' · '))}</td></tr>`).join('') : '';
 }
 
 // ---------- Weight & blueprint ----------
@@ -595,8 +603,9 @@ function renderLibrary(d) {
   const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'') + ' ' + (f.items||[]).map(i => i.name).join(' ') + (f.items ? ' meal' : '')).toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name));
   showUndo();
-  document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · search or scroll`;
-  document.getElementById('foodList').innerHTML = foods.length ? foods.map(f => {
+  document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · showing 3 at a time, scroll for more`;
+  const listEl = document.getElementById('foodList'), keepScroll = listEl.scrollTop;
+  listEl.innerHTML = foods.length ? foods.map(f => {
     const c = count[f.id] || 0;
     return `<div class="food-row ${c ? 'on' : ''}">
       <label><input type="checkbox" data-lib="${esc(f.id)}" ${c ? 'checked' : ''}>
@@ -624,7 +633,17 @@ function renderLibrary(d) {
      <div class="note" id="eatUndo"></div>
      <table>${[...MEALS, undefined].map(m => dayFood.filter(f => m ? f.meal === m : !MEALS.includes(f.meal)).map(row).join('')).join('')}</table>` :
     `<div class="note">Nothing logged for ${esc(label)} yet. Tick a food above to add it.</div>`;
+  sizeFoodList(); listEl.scrollTop = keepScroll;
 }
+// Show 3 foods at a time; the rest scroll
+const FOODS_VISIBLE = 3;
+function sizeFoodList() {
+  const el = document.getElementById('foodList'), rows = el.querySelectorAll('.food-row');
+  if (rows.length <= FOODS_VISIBLE) { el.style.maxHeight = 'none'; return; }
+  const r = rows[FOODS_VISIBLE - 1];
+  el.style.maxHeight = (r.offsetTop + r.offsetHeight + 2) + 'px';
+}
+addEventListener('resize', () => base && sizeFoodList());
 
 // One entry per food per day; "servings" scales its numbers (0.5 = half a serving)
 function entryFor(food, n, meal, id) {

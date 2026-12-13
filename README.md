@@ -18,6 +18,8 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 
 ## Rules
 
+- Colour coding uses a colour-blind-safe palette (Okabe-Ito): blue = good / goal hit, red-orange (vermillion) = not yet. Steps bars turn blue at 10,000+.
+
 - Workouts shorter than 10 minutes are never included (filtered on import and on the page).
 
 ## Entry formats
