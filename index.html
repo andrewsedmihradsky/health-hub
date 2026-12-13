@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Health Hub</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f6f7f4; --card: #ffffff; --ink: #1d2320; --muted: #66706b; --line: #e3e6e1;
+    --accent: #2f7d5b; --accent-soft: #e4f1ea; --warn: #b5622a; --warn-soft: #fbeee4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #121614; --card: #1b201d; --ink: #e8ece9; --muted: #9aa49f; --line: #2b322e;
+      --accent: #5cbf8e; --accent-soft: #1f3329; --warn: #e2945e; --warn-soft: #3a2a1f; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+  header { padding: 28px 20px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px 20px 60px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; grid-column: span 12; }
+  @media (min-width: 860px) { .half { grid-column: span 6; } }
+  h2 { margin: 0 0 12px; font-size: 16px; }
+  h2 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 6px; }
+  .tiles { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .tile { background: var(--bg); border-radius: 10px; padding: 12px; }
+  .tile .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .tile .value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--muted); }
+  .good { color: var(--accent); } .bad { color: var(--warn); }
+  .empty { color: var(--muted); font-size: 14px; background: var(--bg); border-radius: 10px; padding: 14px; }
+  .chart-wrap { position: relative; height: 260px; margin-top: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .habits { overflow-x: auto; }
+  .habits td:first-child { white-space: nowrap; padding-right: 12px; }
+  .habits td.cell, .habits th { padding: 6px 3px; }
+  .habits td.cell { text-align: center; cursor: pointer; user-select: none; width: 30px; }
+  .dot { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .dot.on { background: var(--accent); border-color: var(--accent); }
+  form.log { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+  label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
+  input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .note { font-size: 13px; color: var(--muted); }
+  .progress { height: 10px; background: var(--bg); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .progress > div { height: 100%; background: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Health Hub</h1>
+  <p id="subtitle">Loading…</p>
+</header>
+
+<main>
+  <section class="card" id="glance">
+    <h2>At a glance</h2>
+    <div class="tiles" id="glanceTiles"></div>
+  </section>
+
+  <section class="card half">
+    <h2>Weight trend <small>daily weigh-ins + 7-day average</small></h2>
+    <div class="tiles" id="weightTiles"></div>
+    <div id="goalBar"></div>
+    <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
+  </section>
+
+  <section class="card half">
+    <h2>Calories <small>last 14 days vs target</small></h2>
+    <div id="calEmpty"></div>
+    <div class="chart-wrap"><canvas id="calChart"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Weekly summary <small>last 7 days</small></h2>
+    <div class="tiles" id="weekTiles"></div>
+  </section>
+
+  <section class="card half">
+    <h2>Exercise <small>minutes per week, by week starting</small></h2>
+    <div id="exEmpty"></div>
+    <div class="chart-wrap"><canvas id="exChart"></canvas></div>
+    <table id="exTable"></table>
+  </section>
+
+  <section class="card half">
+    <h2>Habits <small>last 14 days · tap to toggle</small></h2>
+    <div class="habits"><table id="habitTable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Health numbers</h2>
+    <div class="tiles" id="vitalTiles"></div>
+    <table id="vitalTable" style="margin-top:12px"></table>
+  </section>
+
+  <section class="card">
+    <h2>Quick log <small>saved in this browser until you copy it into data.json</small></h2>
+    <form class="log" id="logForm">
+      <label>Date <input type="date" name="date" required></label>
+      <label>Type
+        <select name="kind" id="kind">
+          <option value="weight">Weight (kg)</option>
+          <option value="food">Food (calories / protein)</option>
+          <option value="exercise">Exercise</option>
+          <option value="vitals">Health numbers</option>
+        </select>
+      </label>
+      <div id="fields" style="display:contents"></div>
+      <button type="submit">Add</button>
+    </form>
+    <div class="row">
+      <button class="ghost" id="copyBtn" type="button">Copy updated data.json</button>
+      <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
+      <span class="note" id="localNote"></span>
+    </div>
+  </section>
+</main>
+
+<script>
+const LS_KEY = 'healthhub-local-v1';
+const FIELDS = {
+  weight:   [['kg','Weight (kg)','number','0.1']],
+  food:     [['calories','Calories','number','1'],['protein','Protein (g)','number','1']],
+  exercise: [['type','Activity','text'],['minutes','Minutes','number','1']],
+  vitals:   [['systolic','BP systolic','number','1'],['diastolic','BP diastolic','number','1'],['restingHR','Resting HR','number','1'],['waistCm','Waist (cm)','number','0.1']]
+};
+const charts = {};
+let base = null;
+
+function loadLocal() { try { return JSON.parse(localStorage.getItem(LS_KEY)) || {}; } catch { return {}; } }
+function saveLocal(l) { try { localStorage.setItem(LS_KEY, JSON.stringify(l)); } catch {} }
+
+function merged() {
+  const d = structuredClone(base), l = loadLocal();
+  for (const k of ['weights','food','exercise','vitals']) d[k] = [...(d[k]||[]), ...((l[k])||[])];
+  d.habits = d.habits || { list: [], log: {} };
+  d.habits.log = { ...(d.habits.log||{}) };
+  for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items;
+  for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
+  return d;
+}
+
+const iso = d => d.toISOString().slice(0,10);
+const today = () => iso(new Date(Date.now() - new Date().getTimezoneOffset()*60000));
+const addDays = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate()+n); return iso(d); };
+const lastNDays = n => Array.from({length:n}, (_,i) => addDays(today(), i-n+1));
+const fmt = (v, dp=1) => v == null || isNaN(v) ? '—' : Number(v).toFixed(dp).replace(/\.0$/,'');
+const sum = a => a.reduce((x,y) => x + (+y||0), 0);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function tile(label, value, sub='', cls='') {
+  return `<div class="tile"><div class="label">${label}</div><div class="value ${cls}">${value}</div><div class="sub">${sub}</div></div>`;
+}
+function chart(id, cfg) {
+  if (charts[id]) charts[id].destroy();
+  Chart.defaults.color = css('--muted');
+  Chart.defaults.borderColor = css('--line');
+  charts[id] = new Chart(document.getElementById(id), cfg);
+}
+function caloriesByDay(d) {
+  const m = {};
+  for (const f of d.food) { m[f.date] = m[f.date] || {cal:0, protein:0}; m[f.date].cal += +f.calories||0; m[f.date].protein += +f.protein||0; }
+  return m;
+}
+function movingAvg(weights) {
+  return weights.map(w => {
+    const from = addDays(w.date, -6);
+    const win = weights.filter(x => x.date >= from && x.date <= w.date);
+    return sum(win.map(x => x.kg)) / win.length;
+  });
+}
+
+function render() {
+  const d = merged(), p = d.profile, t = today();
+  document.getElementById('subtitle').textContent =
+    `${p.name ? p.name + ' · ' : ''}started ${p.startDate} at ${fmt(p.startWeightKg)} kg` + (p.goalWeightKg ? ` · goal ${fmt(p.goalWeightKg)} kg${p.goalDate ? ' by ' + p.goalDate : ''}` : '');
+
+  // Weight
+  const W = d.weights, latest = W.at(-1), ma = movingAvg(W);
+  const weekAgo = W.filter(w => w.date <= addDays(t,-7)).at(-1);
+  const lost = latest ? p.startWeightKg - latest.kg : null;
+  const wk = latest && weekAgo ? weekAgo.kg - latest.kg : null;
+  document.getElementById('weightTiles').innerHTML =
+    tile('Current', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '') +
+    tile('Lost so far', lost != null ? fmt(lost)+' kg' : '—', `from ${fmt(p.startWeightKg)} kg`, lost > 0 ? 'good' : '') +
+    tile('Past 7 days', wk != null ? (wk >= 0 ? '−' : '+') + fmt(Math.abs(wk))+' kg' : '—', 'change', wk > 0 ? 'good' : wk < 0 ? 'bad' : '') +
+    tile('Goal', p.goalWeightKg ? fmt(p.goalWeightKg)+' kg' : 'Not set', p.goalWeightKg && latest ? fmt(latest.kg - p.goalWeightKg)+' kg to go' : 'add goalWeightKg in data.json');
+  if (p.goalWeightKg && latest) {
+    const pct = Math.max(0, Math.min(100, (p.startWeightKg - latest.kg) / (p.startWeightKg - p.goalWeightKg) * 100));
+    document.getElementById('goalBar').innerHTML = `<div class="note" style="margin-top:10px">${fmt(pct,0)}% of the way to your goal</div><div class="progress"><div style="width:${pct}%"></div></div>`;
+  } else document.getElementById('goalBar').innerHTML = '';
+  const wSets = [
+    { label: 'Weigh-in', data: W.map(w => w.kg), borderColor: 'transparent', backgroundColor: css('--muted'), pointRadius: 3, showLine: false },
+    { label: '7-day average', data: ma, borderColor: css('--accent'), backgroundColor: css('--accent'), borderWidth: 2.5, pointRadius: 0, tension: .3 }
+  ];
+  if (p.goalWeightKg) wSets.push({ label: 'Goal', data: W.map(() => p.goalWeightKg), borderColor: css('--warn'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 });
+  chart('weightChart', { type: 'line', data: { labels: W.map(w => w.date.slice(5)), datasets: wSets },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { title: { display: true, text: 'kg' } } } } });
+
+  // Calories
+  const cal = caloriesByDay(d), days14 = lastNDays(14);
+  document.getElementById('calEmpty').innerHTML = d.food.length ? '' :
+    '<div class="empty">No food logged yet. Add daily totals from Lose It with Quick log, or send your export to Claude to convert.</div>';
+  const cSets = [{ type: 'bar', label: 'Calories', data: days14.map(x => cal[x]?.cal ?? null),
+    backgroundColor: days14.map(x => p.calorieTarget && cal[x]?.cal > p.calorieTarget ? css('--warn') : css('--accent')), borderRadius: 4 }];
+  if (p.calorieTarget) cSets.push({ type: 'line', label: 'Target', data: days14.map(() => p.calorieTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 });
+  chart('calChart', { data: { labels: days14.map(x => x.slice(5)), datasets: cSets },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true, title: { display: true, text: 'kcal' } } } } });
+
+  // Weekly summary
+  const days7 = lastNDays(7);
+  const logged = days7.filter(x => cal[x]);
+  const avgCal = logged.length ? sum(logged.map(x => cal[x].cal)) / logged.length : null;
+  const avgPro = logged.length ? sum(logged.map(x => cal[x].protein)) / logged.length : null;
+  const onTarget = p.calorieTarget ? logged.filter(x => cal[x].cal <= p.calorieTarget).length : null;
+  const ex7 = d.exercise.filter(e => e.date >= days7[0]);
+  const exMin = sum(ex7.map(e => e.minutes));
+  const habitDays = days7.filter(x => (d.habits.log[x]||[]).length === d.habits.list.length && d.habits.list.length).length;
+  document.getElementById('weekTiles').innerHTML =
+    tile('Avg calories', avgCal != null ? fmt(avgCal,0) : '—', `${logged.length}/7 days logged`) +
+    tile('Days on target', onTarget != null ? `${onTarget}/${logged.length}` : '—', p.calorieTarget ? `≤ ${p.calorieTarget} kcal` : 'set calorieTarget') +
+    tile('Avg protein', avgPro != null ? fmt(avgPro,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
+    tile('Exercise', exMin + ' min', `${ex7.length} sessions · target ${p.exerciseMinutesPerWeekTarget||'—'}`, exMin >= (p.exerciseMinutesPerWeekTarget||Infinity) ? 'good' : '') +
+    tile('Perfect habit days', `${habitDays}/7`, 'all habits checked') +
+    tile('Weight change', wk != null ? (wk >= 0 ? '−' : '+') + fmt(Math.abs(wk))+' kg' : '—', 'vs a week ago', wk > 0 ? 'good' : '');
+
+  // At a glance (today)
+  const tc = cal[t], tEx = sum(d.exercise.filter(e => e.date === t).map(e => e.minutes));
+  const tH = (d.habits.log[t]||[]).length;
+  document.getElementById('glanceTiles').innerHTML =
+    tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
+    tile('Protein today', tc ? fmt(tc.protein,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
+    tile('Exercise today', tEx + ' min', '') +
+    tile('Habits today', `${tH}/${d.habits.list.length}`, '') +
+    tile('Latest weight', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '');
+
+  // Exercise
+  const weeks = Array.from({length:8}, (_,i) => addDays(today(), -7*(7-i) - 6));
+  const exByWeek = weeks.map(ws => sum(d.exercise.filter(e => e.date >= ws && e.date <= addDays(ws,6)).map(e => e.minutes)));
+  document.getElementById('exEmpty').innerHTML = d.exercise.length ? '' : '<div class="empty">No workouts logged yet.</div>';
+  chart('exChart', { data: { labels: weeks.map(w => w.slice(5)), datasets: [
+    { type: 'bar', label: 'Minutes', data: exByWeek, backgroundColor: css('--accent'), borderRadius: 4 },
+    { type: 'line', label: 'Target', data: weeks.map(() => p.exerciseMinutesPerWeekTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
+    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true } } } });
+  const recentEx = d.exercise.slice(-5).reverse();
+  document.getElementById('exTable').innerHTML = recentEx.length ?
+    '<tr><th>Date</th><th>Activity</th><th>Minutes</th></tr>' + recentEx.map(e => `<tr><td>${e.date}</td><td>${e.type||''}</td><td>${e.minutes}</td></tr>`).join('') : '';
+
+  // Habits
+  const hd = lastNDays(14);
+  document.getElementById('habitTable').innerHTML =
+    '<tr><th>Habit</th>' + hd.map(x => `<th style="text-align:center">${+x.slice(8)}</th>`).join('') + '</tr>' +
+    d.habits.list.map(h => `<tr><td>${h}</td>` + hd.map(x =>
+      `<td class="cell" data-day="${x}" data-habit="${h.replace(/"/g,'&quot;')}"><span class="dot ${(d.habits.log[x]||[]).includes(h) ? 'on' : ''}"></span></td>`).join('') + '</tr>').join('');
+
+  // Vitals
+  const V = d.vitals, lastOf = k => [...V].reverse().find(v => v[k] != null);
+  const bp = lastOf('systolic'), hr = lastOf('restingHR'), waist = lastOf('waistCm');
+  document.getElementById('vitalTiles').innerHTML =
+    tile('Blood pressure', bp ? `${bp.systolic}/${bp.diastolic}` : '—', bp ? bp.date : 'not logged yet') +
+    tile('Resting heart rate', hr ? hr.restingHR + ' bpm' : '—', hr ? hr.date : 'not logged yet') +
+    tile('Waist', waist ? fmt(waist.waistCm) + ' cm' : '—', waist ? waist.date : 'not logged yet');
+  document.getElementById('vitalTable').innerHTML = V.length ?
+    '<tr><th>Date</th><th>BP</th><th>Resting HR</th><th>Waist</th></tr>' + [...V].reverse().slice(0,8).map(v =>
+      `<tr><td>${v.date}</td><td>${v.systolic ? v.systolic+'/'+v.diastolic : '—'}</td><td>${v.restingHR ?? '—'}</td><td>${v.waistCm ?? '—'}</td></tr>`).join('') : '';
+
+  const l = loadLocal(), n = ['weights','food','exercise','vitals'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
+  document.getElementById('localNote').textContent = n ? `${n} change(s) saved only in this browser — copy them into data.json to keep them.` : '';
+}
+
+// Habit toggles
+document.getElementById('habitTable').addEventListener('click', e => {
+  const c = e.target.closest('td.cell'); if (!c) return;
+  const day = c.dataset.day, h = c.dataset.habit, l = loadLocal(), d = merged();
+  l.habitLog = l.habitLog || {};
+  const cur = new Set(l.habitLog[day] ?? d.habits.log[day] ?? []);
+  cur.has(h) ? cur.delete(h) : cur.add(h);
+  l.habitLog[day] = [...cur]; saveLocal(l); render();
+});
+
+// Quick log
+const kindSel = document.getElementById('kind'), fieldsEl = document.getElementById('fields');
+function drawFields() {
+  fieldsEl.innerHTML = FIELDS[kindSel.value].map(([n,lab,type,step]) =>
+    `<label>${lab} <input name="${n}" type="${type}" ${step ? `step="${step}"` : ''} ${n !== 'protein' && kindSel.value !== 'vitals' ? 'required' : ''}></label>`).join('');
+}
+kindSel.addEventListener('change', drawFields);
+document.getElementById('logForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = new FormData(e.target), kind = f.get('kind'), entry = { date: f.get('date') };
+  for (const [n,,type] of FIELDS[kind]) { const v = f.get(n); if (v !== '') entry[n] = type === 'number' ? +v : v; }
+  const key = kind === 'weight' ? 'weights' : kind, l = loadLocal();
+  (l[key] = l[key] || []).push(entry); saveLocal(l);
+  drawFields(); render();
+});
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const d = merged();
+  d.habits.log = Object.fromEntries(Object.entries(d.habits.log).filter(([,v]) => v.length).sort());
+  const txt = JSON.stringify(d, null, 2);
+  try { await navigator.clipboard.writeText(txt); alert('Copied. Paste it over data.json in GitHub, then clear browser entries.'); }
+  catch { const w = window.open(); w.document.write('<pre>' + txt.replace(/</g,'&lt;') + '</pre>'); }
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (confirm('Remove entries saved in this browser? (Anything already in data.json stays.)')) { try { localStorage.removeItem(LS_KEY); } catch {} render(); }
+});
+
+document.querySelector('input[name=date]').value = today();
+drawFields();
+fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(j => { base = j; render(); })
+  .catch(() => { document.getElementById('subtitle').textContent = 'Could not load data.json'; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => base && render());
+</script>
+</body>
+</html>

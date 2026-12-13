@@ -1,0 +1,28 @@
+{
+  "profile": {
+    "name": "Andrew",
+    "startDate": "2026-12-12",
+    "startWeightKg": 123,
+    "goalWeightKg": null,
+    "goalDate": null,
+    "calorieTarget": null,
+    "proteinTargetG": null,
+    "exerciseMinutesPerWeekTarget": 150
+  },
+  "weights": [
+    { "date": "2026-12-12", "kg": 123 }
+  ],
+  "food": [],
+  "exercise": [],
+  "habits": {
+    "list": [
+      "Logged all food",
+      "30+ min of exercise",
+      "Hit protein target",
+      "8 glasses of water",
+      "Nothing to eat after 8 pm"
+    ],
+    "log": {}
+  },
+  "vitals": []
+}
