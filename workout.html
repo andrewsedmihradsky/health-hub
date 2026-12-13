@@ -59,6 +59,26 @@
   .list a { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 10px; text-decoration: none; color: var(--ink); }
   .list small { display: block; color: var(--muted); }
   .msg { background: var(--accent-soft); border-radius: 12px; padding: 14px; margin-top: 16px; }
+  .key { font-size: 13px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 0; }
+  .sets.logs { flex-direction: column; flex-wrap: nowrap; gap: 8px; }
+  .setrow { display: flex; align-items: center; gap: 6px; }
+  .setrow .sn { width: 16px; color: var(--muted); font-size: 13px; font-weight: 650; text-align: center; flex: none; }
+  .setrow input { font: inherit; font-size: 16px; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); text-align: center; padding: 0 4px; min-width: 0; }
+  .setrow input.kg { flex: 1.2 1 0; } .setrow input.rp { flex: 1 1 0; }
+  .setrow input::placeholder { color: var(--muted); opacity: .7; }
+  .feel { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; flex: none; }
+  .feel button { width: 38px; height: 44px; border: none; background: var(--bg); color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; padding: 0; }
+  .feel button + button { border-left: 1px solid var(--line); }
+  .feel button.on.TE { background: #3d7fb3; color: #fff; } .feel button.on.JR { background: var(--accent); color: #fff; } .feel button.on.TH { background: var(--warn); color: #fff; }
+  .tick { width: 44px; height: 44px; flex: none; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--muted); font-size: 20px; font-weight: 700; cursor: pointer; }
+  .tick.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .setrow.on input { border-color: var(--accent); }
+  .last { font-size: 13px; margin-top: 6px; color: var(--ink); background: var(--bg); border-radius: 8px; padding: 6px 8px; }
+  .rex { padding: 8px 0; border-top: 1px solid var(--line); }
+  .rex:first-of-type { border-top: none; }
+  .rex .head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 15px; }
+  pre.res { white-space: pre-wrap; font: 13px/1.45 ui-monospace, Menlo, monospace; background: var(--card); border-radius: 8px; padding: 10px; margin: 10px 0; }
+  .row2 { display: flex; gap: 8px; margin-top: 10px; } .row2 .main { flex: 1; }
 </style>
 </head>
 <body>
@@ -94,6 +114,8 @@ fetch('workouts.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
   document.getElementById('title').textContent = W.name;
   stateKey = `healthhub-workout-${W.id}-${today()}`;
   st = store.get(stateKey, { start: null, done: {}, finished: false });
+  st.log ||= {};
+  lastSession = (store.get(HIST_KEY, {})[W.id] || []).filter(x => x.date < today()).at(-1) || null;
   render(data.notes);
   tick(); setInterval(tick, 1000);
 }).catch(() => app.innerHTML = '<p>Couldn’t load the workouts. Check your connection and reload.</p>');
@@ -106,57 +128,115 @@ function showList(data) {
     '</div><p><a href="./">← Back to Health Hub</a></p>';
 }
 
+const HIST_KEY = 'healthhub-strength-history';
+const loggable = (b, it) => !/warm|cool/i.test(b.title) && !/min\b/.test(it.reps);
+const FEELS = [['TE', 'Too easy'], ['JR', 'Just right'], ['TH', 'Too hard']];
+let lastSession = null; // the most recent earlier session of this workout, for hints
+
 function render(notes) {
-  let h = `<p class="focus">${esc(W.focus)} About ${W.minutes} minutes.</p>`;
+  let h = `<p class="focus">${esc(W.focus)} About ${W.minutes} minutes.</p>
+    <p class="key">Log each set: weight (kg), reps, and how it felt: <b>TE</b> too easy · <b>JR</b> just right · <b>TH</b> too hard. Tap ✓ to finish the set and start the rest timer.</p>`;
   W.blocks.forEach((b, bi) => {
     h += `<div class="block"><h2>${esc(b.title)}${b.rest && !b.circuit ? ` · rest ${b.rest} s between sets` : ''}</h2>`;
     if (b.circuit) {
       h += `<details class="cues"><summary>How to do each move</summary>${b.items.map(it => exCard(it, null)).join('')}</details>`;
       for (let r = 0; r < b.rounds; r++) {
         const allDone = b.items.every((_, ii) => st.done[`${bi}.${ii}.${r}`]);
-        h += `<div class="round ${allDone ? 'done' : ''}"><h3>Round ${r+1} of ${b.rounds}</h3>` + b.items.map((it, ii) => {
-          const k = `${bi}.${ii}.${r}`;
-          return `<label><input type="checkbox" data-k="${k}" data-b="${bi}" data-r="${r}" ${st.done[k] ? 'checked' : ''}><span>${esc(it.name)}</span><span class="r">${esc(it.reps)}</span></label>`;
-        }).join('') + '</div>';
+        h += `<div class="round ${allDone ? 'done' : ''}"><h3>Round ${r+1} of ${b.rounds}</h3>` + b.items.map((it, ii) =>
+          `<div class="rex"><div class="head"><span>${esc(it.name)}</span><span class="r">${esc(it.reps)}</span></div>${setRow(`${bi}.${ii}.${r}`, bi, r, null, true)}</div>`).join('') + '</div>';
       }
     } else {
-      h += b.items.map((it, ii) => exCard(it, `${bi}.${ii}`, bi)).join('');
+      h += b.items.map((it, ii) => exCard(it, `${bi}.${ii}`, bi, loggable(b, it))).join('');
     }
     h += '</div>';
   });
-  h += st.finished ? `<div class="msg">Workout finished and logged. Nice work! 💪</div>`
-    : `<button class="main" id="finish" type="button">Finish workout</button>`;
+  h += st.finished ? summaryHtml() : `<button class="main" id="finish" type="button">Finish workout</button>`;
   h += `<details class="cues" style="margin-top:20px"><summary>Tips</summary><ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul></details>
     <p><a href="./">← Back to Health Hub</a> · <a href="?">All workouts</a></p>`;
   app.innerHTML = h;
 }
-function exCard(it, key, bi) {
-  const sets = key == null ? '' : `<div class="sets">${Array.from({ length: it.sets }, (_, s) => {
-    const k = `${key}.${s}`; return `<button type="button" class="set ${st.done[k] ? 'on' : ''}" data-k="${k}" data-b="${bi}">${it.sets > 1 ? 'Set ' + (s+1) : 'Done'}</button>`;
-  }).join('')}</div>`;
+function setRow(k, bi, round, setNo, log) {
+  const v = st.log[k] || {}, last = lastSession?.log?.[k] || {}, on = st.done[k];
+  if (!log) return `<button type="button" class="set ${on ? 'on' : ''}" data-tick="${k}" data-b="${bi}">${setNo ? 'Set ' + setNo : 'Done'}</button>`;
+  return `<div class="setrow ${on ? 'on' : ''}">
+    ${setNo ? `<span class="sn">${setNo}</span>` : ''}
+    <input class="kg" inputmode="decimal" data-k="${k}" data-f="kg" value="${esc(v.kg ?? '')}" placeholder="${last.kg != null ? esc(last.kg) : 'kg'}" aria-label="Weight in kg">
+    <input class="rp" inputmode="numeric" data-k="${k}" data-f="reps" value="${esc(v.reps ?? '')}" placeholder="${last.reps != null ? esc(last.reps) : 'reps'}" aria-label="Reps">
+    <span class="feel">${FEELS.map(([f, t]) => `<button type="button" data-k="${k}" data-feel="${f}" title="${t}" class="${v.feel === f ? 'on ' + f : ''}">${f}</button>`).join('')}</span>
+    <button type="button" class="tick ${on ? 'on' : ''}" data-tick="${k}" data-b="${bi}" ${round != null ? `data-r="${round}"` : ''} aria-label="Set done">✓</button>
+  </div>`;
+}
+function hint(key, it) {
+  const sets = Array.from({ length: it.sets }, (_, s) => lastSession?.log?.[`${key}.${s}`]).filter(Boolean);
+  if (!sets.length) return '';
+  const feels = sets.map(x => x.feel).filter(Boolean);
+  const tip = feels.length && feels.every(f => f === 'TE') ? ' Felt too easy: go up a little today.' : feels.includes('TH') ? ' Felt hard: keep the weight or go a little lighter.' : '';
+  return `<div class="last">Last time (${esc(lastSession.date.slice(5))}): ${sets.map(x => `${x.kg ?? '–'}${x.kg != null ? ' kg' : ''} × ${x.reps ?? '–'}${x.feel ? ' ' + x.feel : ''}`).join(' · ')}.${tip}</div>`;
+}
+function exCard(it, key, bi, log) {
+  const rows = key == null ? '' : `<div class="sets ${log ? 'logs' : ''}">${Array.from({ length: it.sets }, (_, s) => setRow(`${key}.${s}`, bi, null, it.sets > 1 ? s + 1 : (log ? 1 : null), log)).join('')}</div>`;
   const allDone = key != null && Array.from({ length: it.sets }, (_, s) => st.done[`${key}.${s}`]).every(Boolean);
   return `<div class="ex ${allDone ? 'done' : ''}"><div class="head"><span class="name">${esc(it.name)}</span><span class="reps">${key == null ? '' : it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps)}</span></div>
-    ${it.cue ? `<div class="cue">${esc(it.cue)}</div>` : ''}${it.swap ? `<div class="swap">Swap: ${esc(it.swap)}</div>` : ''}${sets}</div>`;
+    ${it.cue ? `<div class="cue">${esc(it.cue)}</div>` : ''}${it.swap ? `<div class="swap">Swap: ${esc(it.swap)}</div>` : ''}${key != null && log ? hint(key, it) : ''}${rows}</div>`;
 }
 
 app.addEventListener('click', e => {
-  const b = e.target.closest('button.set'); if (b) toggle(b.dataset.k, +b.dataset.b, !st.done[b.dataset.k]);
+  const t = e.target.closest('[data-tick]');
+  if (t) toggle(t.dataset.tick, +t.dataset.b, !st.done[t.dataset.tick], t.dataset.r != null ? +t.dataset.r : undefined);
+  const f = e.target.closest('[data-feel]');
+  if (f) { const v = st.log[f.dataset.k] ||= {}; v.feel = v.feel === f.dataset.feel ? undefined : f.dataset.feel; save(); rerender(); }
   if (e.target.id === 'finish') finish();
+  if (e.target.id === 'copyRes') copyResults(e.target);
+  if (e.target.id === 'shareRes') navigator.share?.({ title: W.name, text: resultsText() }).catch(() => {});
 });
-app.addEventListener('change', e => {
-  const c = e.target.closest('input[data-k]'); if (!c) return;
-  toggle(c.dataset.k, +c.dataset.b, c.checked, +c.dataset.r);
+app.addEventListener('input', e => {
+  const i = e.target.closest('input[data-f]'); if (!i) return;
+  const v = st.log[i.dataset.k] ||= {}, val = i.value.replace(',', '.').trim();
+  v[i.dataset.f] = val === '' || isNaN(+val) ? undefined : +val;
+  if (!st.start) { st.start = Date.now(); keepAwake(); }
+  save();
 });
+function save() { store.set(stateKey, st); }
+function rerender() { const y = scrollY; render(notesCache); scrollTo(0, y); }
 function toggle(k, bi, on, round) {
   if (!st.start) { st.start = Date.now(); keepAwake(); }
-  if (on) st.done[k] = true; else delete st.done[k];
-  store.set(stateKey, st);
+  if (on) {
+    st.done[k] = true;
+    const last = lastSession?.log?.[k], v = st.log[k] ||= {}; // an empty box takes last time's number
+    if (last) { if (v.kg == null && last.kg != null) v.kg = last.kg; if (v.reps == null && last.reps != null) v.reps = last.reps; }
+  } else delete st.done[k];
+  save();
   const b = W.blocks[bi];
   if (on && b.rest) {
     if (b.circuit) { if (b.items.every((_, ii) => st.done[`${bi}.${ii}.${round}`]) && round < b.rounds - 1) startRest(b.rest, `Rest, then round ${round + 2} of ${b.rounds}`); }
     else startRest(b.rest, 'Rest, then the next set');
   }
-  const y = scrollY; render(notesCache); scrollTo(0, y);
+  rerender();
+}
+
+// Results: one line per exercise, e.g. "Leg press: 60 kg × 12 JR, 60 kg × 11 TH"
+function results() {
+  const out = [];
+  W.blocks.forEach((b, bi) => b.items.forEach((it, ii) => {
+    if (!loggable(b, it)) return;
+    const n = b.circuit ? b.rounds : it.sets, sets = [];
+    for (let s = 0; s < n; s++) { const k = `${bi}.${ii}.${s}`, v = st.log[k]; if (st.done[k] || v?.kg != null || v?.reps != null) sets.push({ kg: v?.kg, reps: v?.reps, feel: v?.feel }); }
+    if (sets.length) out.push({ name: it.name, sets });
+  }));
+  return out;
+}
+const fmtSet = x => `${x.kg != null ? x.kg + ' kg' : 'bodyweight'} × ${x.reps ?? '?'}${x.feel ? ' ' + x.feel : ''}`;
+function resultsText() {
+  return `Strength workout: ${W.name} (${W.id}), ${today()}, ${st.minutes ?? '?'} min\n` + results().map(r => `${r.name}: ${r.sets.map(fmtSet).join(', ')}`).join('\n');
+}
+function summaryHtml() {
+  return `<div class="msg"><b>Workout finished, nice work! 💪</b><br>${st.minutes} min, logged on this phone.
+    <pre class="res">${esc(resultsText())}</pre>
+    To save it to your Health Hub, copy this and paste it to Claude in your Health Hub chat.
+    <div class="row2"><button class="main" id="copyRes" type="button" style="margin:0">Copy results for Claude</button>${navigator.share ? '<button class="ghost" id="shareRes" type="button">Share…</button>' : ''}</div></div>`;
+}
+async function copyResults(btn) {
+  try { await navigator.clipboard.writeText(resultsText()); btn.textContent = 'Copied ✓'; } catch { btn.textContent = 'Couldn’t copy: select the text above'; }
 }
 
 function tick() {
@@ -197,14 +277,16 @@ async function keepAwake() { try { lock = await navigator.wakeLock?.request('scr
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && st?.start && !st.finished) keepAwake(); });
 
 function finish() {
-  const mins = st.start ? Math.max(1, Math.round((Date.now() - st.start) / 60000)) : W.minutes;
+  st.minutes = st.start ? Math.max(1, Math.round((Date.now() - st.start) / 60000)) : W.minutes;
   const l = store.get(LS_KEY, {});
   l.exercise = (l.exercise || []).filter(e => !(e.date === today() && e.workoutId === W.id));
-  l.exercise.push({ date: today(), type: 'Strength', name: W.name, minutes: mins, source: 'follow-along', workoutId: W.id });
+  l.exercise.push({ date: today(), type: 'Strength', name: W.name, minutes: st.minutes, source: 'follow-along', workoutId: W.id, strength: results() });
   store.set(LS_KEY, l);
-  st.finished = true; store.set(stateKey, st); stopRest(); lock?.release?.();
-  render(notesCache);
-  app.insertAdjacentHTML('beforeend', `<div class="msg">Logged ${mins} min of strength training for today on this phone. To keep it on your Health Hub, tell Claude in chat: “Did ${esc(W.name.split(' · ')[0])}, ${mins} min.”</div>`);
+  const hist = store.get(HIST_KEY, {});
+  hist[W.id] = [...(hist[W.id] || []).filter(x => x.date !== today()), { date: today(), minutes: st.minutes, log: st.log }].slice(-20);
+  store.set(HIST_KEY, hist);
+  st.finished = true; save(); stopRest(); lock?.release?.();
+  rerender(); document.getElementById('copyRes')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 </script>
 </body>
