@@ -48,7 +48,8 @@
   .habit-list label { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
   .habit-list input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
   .habit-list label.on { background: var(--accent-soft); }
-  form.log { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; }
+  form.log { display: grid; gap: 10px; grid-template-columns: minmax(0, 260px) auto; justify-content: start; align-items: end; }
+  form.log button { padding: 8px 28px; }
   label { font-size: 12px; color: var(--muted); display: grid; gap: 4px; }
   input, select, button { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
   button { background: var(--accent); color: #fff; border: none; cursor: pointer; font-weight: 600; }
@@ -102,6 +103,19 @@
 </header>
 
 <main>
+  <section class="card" id="quickLog">
+    <h2>Quick log <small>today’s weight · saved in this browser until you copy it into data.json</small></h2>
+    <form class="log" id="logForm">
+      <label>Weight (kg) <input name="kg" type="number" step="0.1" min="20" max="400" inputmode="decimal" placeholder="e.g. 122.4" required></label>
+      <button type="submit">Add</button>
+    </form>
+    <div class="row">
+      <button class="ghost" id="copyBtn" type="button">Copy updated data.json</button>
+      <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
+      <span class="note" id="localNote"></span>
+    </div>
+  </section>
+
   <section class="card" id="libCard">
     <h2>Food library <small id="libSummary"></small></h2>
     <div class="lib-bar">
@@ -174,37 +188,10 @@
     <table id="vitalTable" style="margin-top:12px"></table>
   </section>
 
-  <section class="card">
-    <h2>Quick log <small>saved in this browser until you copy it into data.json</small></h2>
-    <form class="log" id="logForm">
-      <label>Date <input type="date" name="date" required></label>
-      <label>Type
-        <select name="kind" id="kind">
-          <option value="weight">Weight (kg)</option>
-          <option value="food">Food (calories / protein)</option>
-          <option value="exercise">Exercise</option>
-          <option value="vitals">Health numbers</option>
-        </select>
-      </label>
-      <div id="fields" style="display:contents"></div>
-      <button type="submit">Add</button>
-    </form>
-    <div class="row">
-      <button class="ghost" id="copyBtn" type="button">Copy updated data.json</button>
-      <button class="ghost" id="clearBtn" type="button">Clear browser entries</button>
-      <span class="note" id="localNote"></span>
-    </div>
-  </section>
 </main>
 
 <script>
 const LS_KEY = 'healthhub-local-v1';
-const FIELDS = {
-  weight:   [['kg','Weight (kg)','number','0.1']],
-  food:     [['calories','Calories','number','1'],['protein','Protein (g)','number','1']],
-  exercise: [['type','Activity','text'],['minutes','Minutes','number','1']],
-  vitals:   [['systolic','BP systolic','number','1'],['diastolic','BP diastolic','number','1'],['restingHR','Resting HR','number','1'],['waistCm','Waist (cm)','number','0.1']]
-};
 // Starter foods, used until data.json has its own "foodLibrary" (Copy updated data.json adds it)
 const DEFAULT_FOODS = [
   {"id": "milk-2pct-cup", "name": "2% milk", "serving": "1 cup (250 ml)", "calories": 130, "protein": 9, "carbs": 12, "fat": 5},
@@ -295,7 +282,7 @@ function render() {
   // Calories
   const cal = caloriesByDay(d), days14 = lastNDays(14);
   document.getElementById('calEmpty').innerHTML = d.food.length ? '' :
-    '<div class="empty">No food logged yet. Add daily totals from Lose It with Quick log, or send your export to Claude to convert.</div>';
+    '<div class="empty">No food logged yet. Tick foods in the library, or tell Claude in chat what you ate.</div>';
   const cSets = [{ type: 'bar', label: 'Calories', data: days14.map(x => cal[x]?.cal ?? null),
     backgroundColor: days14.map(x => p.calorieTarget && cal[x]?.cal > p.calorieTarget ? css('--warn') : css('--accent')), borderRadius: 4 }];
   if (p.calorieTarget) cSets.push({ type: 'line', label: 'Target', data: days14.map(() => p.calorieTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 });
@@ -459,19 +446,13 @@ document.getElementById('habitList').addEventListener('change', e => {
 });
 
 // Quick log
-const kindSel = document.getElementById('kind'), fieldsEl = document.getElementById('fields');
-function drawFields() {
-  fieldsEl.innerHTML = FIELDS[kindSel.value].map(([n,lab,type,step]) =>
-    `<label>${lab} <input name="${n}" type="${type}" ${step ? `step="${step}"` : ''} ${n !== 'protein' && kindSel.value !== 'vitals' ? 'required' : ''}></label>`).join('');
-}
-kindSel.addEventListener('change', drawFields);
 document.getElementById('logForm').addEventListener('submit', e => {
   e.preventDefault();
-  const f = new FormData(e.target), kind = f.get('kind'), entry = { date: f.get('date') };
-  for (const [n,,type] of FIELDS[kind]) { const v = f.get(n); if (v !== '') entry[n] = type === 'number' ? +v : v; }
-  const key = kind === 'weight' ? 'weights' : kind, l = loadLocal();
-  (l[key] = l[key] || []).push(entry); saveLocal(l);
-  drawFields(); render();
+  const kg = Math.round(+e.target.kg.value * 10) / 10; if (!kg) return;
+  const l = loadLocal(), day = today();
+  l.weights = (l.weights || []).filter(w => w.date !== day); // one weigh-in per day: a new one replaces today's
+  l.weights.push({ date: day, kg }); saveLocal(l);
+  e.target.reset(); render();
 });
 document.getElementById('copyBtn').addEventListener('click', async () => {
   const d = merged();
@@ -587,8 +568,6 @@ libSearch.addEventListener('input', () => base && renderLibrary(merged()));
 libDate.addEventListener('change', () => base && renderLibrary(merged()));
 
 libDate.value = today(); libMeal.value = defaultMeal();
-document.querySelector('input[name=date]').value = today();
-drawFields();
 fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(j => { base = j; render(); })
   .catch(() => { document.getElementById('subtitle').textContent = 'Could not load data.json'; });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => base && render());
