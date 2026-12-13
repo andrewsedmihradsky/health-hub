@@ -113,6 +113,7 @@
   .insights li b { font-variant-numeric: tabular-nums; }
   .wk-table { overflow-x: auto; margin-top: 12px; }
   .wk-table td, .wk-table th { white-space: nowrap; }
+  .insights li.alc-h { list-style: none; margin: 8px 0 -2px -18px; }
 </style>
 </head>
 <body>
@@ -406,6 +407,65 @@ function renderSleep(D, byDay, hm, opts) {
 }
 
 // ---------- Weight & blueprint ----------
+// Alcohol: a food entry counts as drinks from its own "drinks", its library item's "drinks" (standard drinks per serving,
+// meals add up their items), or, failing that, a drink word in its name. A sleep tag about alcohol also marks the evening before.
+const ALC = /\b(beer|wine|ale|lager|ipa|stout|porter|pilsner|cider|vodka|whisk(e)?y|scotch|bourbon|gin|rum|tequila|mezcal|margarita|cocktail|prosecco|champagne|cava|hard seltzer|white claw|truly|sake|mimosa|sangria|martini|negroni|spritz|mojito|old fashioned|manhattan|daiquiri|bloody mary|shandy|mead|port|sherry|liqueur|shot)s?\b/i;
+function drinksByDay(d) {
+  const lib = Object.fromEntries(d.foodLibrary.map(f => [f.id, f])), out = {};
+  const perServing = f => f.drinks ?? (f.items ? sum(f.items.map(i => i.drinks ?? (ALC.test(i.name) ? 1 : 0))) : (ALC.test(f.name) ? 1 : 0));
+  for (const e of d.food) {
+    const f = lib[e.libId], n = e.drinks ?? (f ? perServing(f) * (e.servings ?? 1) : (ALC.test(e.name || '') ? (e.servings ?? 1) : 0));
+    if (n > 0) out[e.date] = (out[e.date] || 0) + n;
+  }
+  for (const x of d.daily || []) if ((x.sleepTags || []).some(t => /alcohol|drink/i.test(t))) { const prev = addDays(x.date, -1); out[prev] = out[prev] || 1; }
+  return out;
+}
+const avgOf = a => a.length ? sum(a) / a.length : null;
+function alcoholInsights(d, start, t, weeks, W, cal) {
+  const dr = drinksByDay(d), drinkDays = Object.keys(dr).filter(x => x >= start && x <= t).sort(), p = d.profile;
+  const total = sum(drinkDays.map(x => dr[x]));
+  const head = '<li class="alc-h"><b>🍺 Alcohol</b></li>';
+  if (!total) return [head, `<li class="note">No drinks logged since ${start}. When you tell Claude about a beer, glass of wine or cocktail, it’s counted here, and this section will show what drinking does to your weight: the scale the morning after, your calories and next-day eating, and your sleep.</li>`];
+  const items = [head];
+  const alcKcal = sum(d.food.filter(e => e.date >= start && dr[e.date] && (e.drinks || ALC.test(e.name || ''))).map(e => +e.calories || 0));
+  const totalKcal = sum(Object.entries(cal).filter(([x]) => x >= start && x <= t).map(([, v]) => v.cal));
+  const wks = Math.max(1, (new Date(t) - new Date(start)) / 864e5 / 7);
+  items.push(`<li>You’ve logged <b>${fmt(total, 1)} drinks</b> on ${drinkDays.length} day${drinkDays.length === 1 ? '' : 's'} since ${start}, about <b>${fmt(total / wks, 1)} a week</b>${alcKcal ? `, adding roughly <b>${fmt(alcKcal, 0)} kcal</b>${totalKcal ? ` (${fmt(alcKcal / totalKcal * 100, 0)}% of everything you’ve logged)` : ''}` : ''}.</li>`);
+  // Weeks with little or no alcohol vs more
+  const full = weeks.filter(w => w.done && w.change != null), lo = full.filter(w => w.drinks <= 2), hi = full.filter(w => w.drinks > 2);
+  if (lo.length && hi.length) { const a = avgOf(lo.map(w => -w.change)), b = avgOf(hi.map(w => -w.change));
+    items.push(`<li>Weeks with <b>2 or fewer drinks</b>: ${a >= 0 ? 'lost' : 'gained'} <b>${fmt(Math.abs(a), 2)} kg</b> a week on average. Weeks with <b>3 or more</b>: ${b >= 0 ? 'lost' : 'gained'} <b>${fmt(Math.abs(b), 2)} kg</b> <span class="note">(${lo.length} vs ${hi.length} weeks)</span>.</li>`); }
+  // Weekend drinking often shows up in the following week's weigh-ins, so look one week later too
+  const nextLo = [], nextHi = [];
+  weeks.forEach((w, i) => { const n = weeks[i + 1]; if (n?.done && n.change != null) (w.drinks > 2 ? nextHi : nextLo).push(-n.change); });
+  if (nextLo.length && nextHi.length) { const a = avgOf(nextLo), b = avgOf(nextHi);
+    items.push(`<li>The week <b>after</b> a week with 3+ drinks you ${b >= 0 ? 'lost' : 'gained'} <b>${fmt(Math.abs(b), 2)} kg</b>, vs ${fmt(Math.abs(a), 2)} kg ${a >= 0 ? 'lost' : 'gained'} after lighter weeks. Weekend drinks often show on the scale a few days later.</li>`); }
+  // The scale the morning after: last weigh-in on/before the day vs the next one within 2 days
+  const jump = day => { const before = [...W].reverse().find(w => w.date <= day), after = W.find(w => w.date > day && w.date <= addDays(day, 2)); return before && after ? after.kg - before.kg : null; };
+  const allDays = []; for (let x = start; x < t; x = addDays(x, 1)) allDays.push(x);
+  const jY = drinkDays.map(jump).filter(v => v != null), jN = allDays.filter(x => !dr[x]).map(jump).filter(v => v != null);
+  if (jY.length >= 2 && jN.length >= 2) { const a = avgOf(jY), b = avgOf(jN);
+    items.push(`<li>The scale after a drinking day moved <b>${a >= 0 ? '+' : '−'}${fmt(Math.abs(a), 2)} kg</b> on average, vs ${b >= 0 ? '+' : '−'}${fmt(Math.abs(b), 2)} kg after other days. ${a > b ? 'Part of that is water and salt, but it adds up when it happens often.' : 'So far drinking days aren’t showing up on the scale.'}</li>`); }
+  // Calories on drinking days, and the day after
+  if (p.calorieTarget) {
+    const logged = Object.keys(cal).filter(x => x >= start && x <= t && cal[x].cal >= 800);
+    const over = xs => xs.length ? xs.filter(x => cal[x].cal > p.calorieTarget).length / xs.length * 100 : null;
+    const yes = logged.filter(x => dr[x]), no = logged.filter(x => !dr[x]);
+    if (yes.length >= 2 && no.length >= 2) items.push(`<li>You went over your calorie target on <b>${fmt(over(yes), 0)}%</b> of drinking days, vs ${fmt(over(no), 0)}% of other days (${fmt(avgOf(yes.map(x => cal[x].cal)), 0)} vs ${fmt(avgOf(no.map(x => cal[x].cal)), 0)} kcal on average).</li>`);
+    const nextY = drinkDays.map(x => addDays(x, 1)).filter(x => logged.includes(x)), nextN = logged.filter(x => !dr[addDays(x, -1)] && x > start);
+    if (nextY.length >= 2 && nextN.length >= 2) { const a = avgOf(nextY.map(x => cal[x].cal)), b = avgOf(nextN.map(x => cal[x].cal));
+      items.push(`<li>The day after drinking you ate <b>${fmt(a, 0)} kcal</b> on average, vs ${fmt(b, 0)} kcal on other days${a > b + 100 ? ': the hangover snacking effect' : ''}.</li>`); }
+  }
+  // Sleep the night of drinking (sleep is logged on the morning you wake up)
+  const sl = Object.fromEntries((d.daily || []).filter(x => x.sleepScore != null).map(x => [x.date, x]));
+  const sY = drinkDays.map(x => sl[addDays(x, 1)]).filter(Boolean), sN = Object.values(sl).filter(x => x.date > start && !dr[addDays(x.date, -1)]);
+  if (sY.length >= 2 && sN.length >= 2) {
+    const hrv = a => avgOf(a.map(x => x.hrv).filter(v => v != null));
+    items.push(`<li>Sleep after drinking scored <b>${fmt(avgOf(sY.map(x => x.sleepScore)), 0)}</b> on average, vs ${fmt(avgOf(sN.map(x => x.sleepScore)), 0)} on other nights${hrv(sY) != null && hrv(sN) != null ? ` (HRV ${fmt(hrv(sY), 0)} vs ${fmt(hrv(sN), 0)} ms)` : ''}. Poor sleep makes the next day hungrier.</li>`);
+  }
+  if (items.length < 4) items.push('<li class="note">More comparisons (the scale the morning after, calories, next-day eating and sleep) appear once there are a few drinking and non-drinking days to compare.</li>');
+  return items;
+}
 function renderWeight(d) {
   const p = d.profile, t = today(), start = p.startDate;
   const W = d.weights.filter(w => w.date >= start), latest = d.weights.at(-1);
@@ -426,7 +486,7 @@ function renderWeight(d) {
   // One row per week since the start date
   const cal = caloriesByDay(d), byDay = Object.fromEntries((d.daily || []).map(x => [x.date, x]));
   const avgKg = (a, b) => { const v = W.filter(w => w.date >= a && w.date <= b).map(w => w.kg); return v.length ? sum(v) / v.length : null; };
-  const weeks = [];
+  const dr = drinksByDay(d), weeks = [];
   for (let i = 0; addDays(start, 7 * i) <= t; i++) {
     const a = addDays(start, 7 * i), b = addDays(a, 6), inWk = x => x >= a && x <= b && x <= t, dates = Array.from({ length: 7 }, (_, k) => addDays(a, k)).filter(x => x <= t);
     const ex = d.exercise.filter(e => inWk(e.date)), steps = dates.map(x => byDay[x]?.steps).filter(v => v != null);
@@ -436,12 +496,13 @@ function renderWeight(d) {
       walkMin: sum(ex.filter(e => /walk|hike/i.test(e.type || '')).map(e => e.minutes)),
       calDays: p.calorieTarget ? dates.filter(x => cal[x] && cal[x].cal >= 800 && cal[x].cal <= p.calorieTarget).length : 0,
       steps: steps.length ? sum(steps) / steps.length : null,
-      fast: dates.filter(x => (d.habits.log[x] || []).includes('8PM FAST')).length });
+      fast: dates.filter(x => (d.habits.log[x] || []).includes('8PM FAST')).length,
+      drinks: sum(dates.map(x => dr[x] || 0)) });
   }
   weeks.forEach((w, i) => { const prev = i ? weeks[i - 1].kg : startKg; w.change = w.kg != null && prev != null ? w.kg - prev : null; });
-  const chg = c => c == null ? '—' : `<span class="${c < 0 ? 'good' : c > 0 ? 'bad' : ''}">${c < 0 ? '−' : c > 0 ? '+' : ''}${fmt(Math.abs(c), 1)} kg</span>`;
-  document.getElementById('wWeeks').innerHTML = weeks.length ? '<tr><th>Week of</th><th>Change</th><th>Strength</th><th>Exercise</th><th>Walking</th><th>On calories</th><th>Avg steps</th><th>8PM fast</th></tr>' +
-    [...weeks].reverse().map(w => `<tr><td>${w.a.slice(5)}${w.done ? '' : ' <span class="note">so far</span>'}</td><td>${chg(w.change)}</td><td>${w.strength}</td><td>${w.exMin} min</td><td>${w.walkMin} min</td><td>${w.calDays} days</td><td>${w.steps != null ? fmt(w.steps, 0) : '—'}</td><td>${w.fast} days</td></tr>`).join('') : '';
+  const chg = c => c == null ? '—' : Math.abs(c) < 0.05 ? '0 kg' : `<span class="${c < 0 ? 'good' : c > 0 ? 'bad' : ''}">${c < 0 ? '−' : c > 0 ? '+' : ''}${fmt(Math.abs(c), 1)} kg</span>`;
+  document.getElementById('wWeeks').innerHTML = weeks.length ? '<tr><th>Week of</th><th>Change</th><th>Strength</th><th>Exercise</th><th>Walking</th><th>On calories</th><th>Avg steps</th><th>8PM fast</th><th>Drinks</th></tr>' +
+    [...weeks].reverse().map(w => `<tr><td>${w.a.slice(5)}${w.done ? '' : ' <span class="note">so far</span>'}</td><td>${chg(w.change)}</td><td>${w.strength}</td><td>${w.exMin} min</td><td>${w.walkMin} min</td><td>${w.calDays} days</td><td>${w.steps != null ? fmt(w.steps, 0) : '—'}</td><td>${w.fast} days</td><td>${fmt(w.drinks, 1)}</td></tr>`).join('') : '';
 
   // Blueprint: compare full weeks that had each habit with weeks that didn't
   const full = weeks.filter(w => w.done && w.change != null);
@@ -463,6 +524,7 @@ function renderWeight(d) {
     items.push(`<li>Your best week so far was the week of <b>${best.a.slice(5)}</b> (${chg(best.change)}): ${best.strength} strength sessions, ${best.calDays} days on calories, ${best.exMin} min of exercise${best.steps != null ? `, ${fmt(best.steps, 0)} steps a day` : ''}.</li>`); }
   if (found.length) items.push(`<li class="note">Based on ${full.length} full weeks. Patterns get more trustworthy with more weeks.</li>`);
   else items.push(`<li class="note">${full.length < 2 ? `After ${full.length ? 'a few more' : 'your first few'} full weeks` : 'Once some weeks differ in their habits'}, this will show which habits go with your best weeks of weight loss: lifting, hitting your calories, walking, steps and eating cut-offs. Keep logging your weight a few times a week.</li>`);
+  items.push(...alcoholInsights(d, start, t, weeks, W, cal));
   document.getElementById('wInsights').innerHTML = items.join('');
 }
 
