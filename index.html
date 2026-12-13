@@ -393,10 +393,12 @@ function renderSleep(D, byDay, hm, opts) {
   document.getElementById('sleepSub').textContent = last ? `night ending ${last.date} · from your Amazfit watch` : 'from your Amazfit watch';
   const pct = (m, tot) => m != null && tot ? ` (${Math.round(m / tot * 100)}%)` : '';
   document.getElementById('sleepTiles').innerHTML = last ?
+    (last.sleepScore != null ? tile('Sleep score', last.sleepScore, 'out of 100', last.sleepScore >= 70 ? 'good' : last.sleepScore < 60 ? 'bad' : '') : '') +
     tile('Asleep', hm(last.sleepMin), last.bedtime ? `${last.bedtime} → ${last.wakeTime}` : 'goal 7h+', ok(last.sleepMin)) +
     tile('Deep', hm(last.deepMin), 'deep sleep' + pct(last.deepMin, last.sleepMin)) +
     tile('REM', hm(last.remMin), 'REM sleep' + pct(last.remMin, last.sleepMin)) +
     tile('Awake', last.awakeMin != null ? hm(last.awakeMin) : '—', last.wakeups != null ? `${last.wakeups} wake-ups` : '', last.awakeMin >= 30 || last.wakeups >= 8 ? 'bad' : '') +
+    (last.hrv != null ? tile('HRV', last.hrv + ' ms', 'overnight') : '') +
     (last.regularity != null ? tile('Regularity', last.regularity + '%', 'consistent timing', last.regularity >= 80 ? 'good' : '') : '')
     : '<div class="empty">No sleep logged yet.</div>';
   document.getElementById('sleepChips').innerHTML = last ? [

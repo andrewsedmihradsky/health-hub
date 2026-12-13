@@ -1575,7 +1575,9 @@
         "Late screen time"
       ],
       "wakeMood": "Sleepy",
-      "sleepSource": "zepp-screenshot"
+      "sleepSource": "zepp-screenshot",
+      "sleepScore": 51,
+      "hrv": 45
     }
   ],
   "foodLibrary": [

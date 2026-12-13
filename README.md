@@ -26,7 +26,7 @@ A one-page dashboard for tracking weight, calories, exercise, habits and health 
 "exercise": [{ "date": "2026-12-12", "type": "Walk", "minutes": 30 }]
 "vitals":   [{ "date": "2026-12-12", "systolic": 120, "diastolic": 80, "restingHR": 62, "waistCm": 110 }]
 "foodLibrary": [{ "id": "milk-2pct-cup", "name": "2% milk", "serving": "1 cup (250 ml)", "calories": 130, "protein": 9, "carbs": 12, "fat": 5 }]
-"daily":    [{ "date": "2026-12-13", "sleepMin": 333, "deepMin": 37, "remMin": 89, "awakeMin": 54, "wakeups": 12, "bedtime": "00:47", "wakeTime": "07:14", "regularity": 89, "sleepTags": ["Ate late"], "wakeMood": "Sleepy" }]
+"daily":    [{ "date": "2026-12-13", "sleepMin": 333, "deepMin": 37, "remMin": 89, "awakeMin": 54, "wakeups": 12, "bedtime": "00:47", "wakeTime": "07:14", "regularity": 89, "sleepScore": 51, "hrv": 45, "sleepTags": ["Ate late"], "wakeMood": "Sleepy" }]
 "habits":   { "list": ["..."], "log": { "2026-12-12": ["Logged all food"] } }
 ```
 
