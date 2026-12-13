@@ -71,6 +71,11 @@
   .food-row .serv { font-size: 12px; color: var(--muted); }
   .food-row .nums { text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .food-row .nums small { display: block; font-size: 12px; color: var(--muted); }
+  .qty { display: flex; align-items: center; gap: 4px; flex: none; }
+  .qty input { width: 58px; text-align: center; padding: 5px 4px; font-variant-numeric: tabular-nums; }
+  .qty button { padding: 4px 10px; font-size: 16px; line-height: 1.2; }
+  .qty span { font-size: 12px; color: var(--muted); margin-left: 2px; }
+  @media (max-width: 600px) { .food-row { flex-wrap: wrap; } .food-row > label { flex-basis: 100%; } .food-row .qty { margin: 0 0 6px 44px; } }
   .badge { background: var(--accent); color: #fff; border-radius: 99px; font-size: 12px; font-weight: 650; padding: 1px 8px; }
   button.small { padding: 5px 11px; font-size: 13px; }
   button.icon { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 18px; line-height: 1; }
@@ -457,7 +462,7 @@ function renderLibrary(d) {
   const day = logDay(), q = libSearch.value.trim().toLowerCase();
   const local = loadLocal(), localFoodIds = new Set((local.foodLibrary||[]).map(f => f.id));
   const dayFood = d.food.filter(f => f.date === day);
-  const count = {}; for (const f of dayFood) if (f.libId) count[f.libId] = (count[f.libId]||0) + 1;
+  const count = {}; for (const f of dayFood) if (f.libId) count[f.libId] = (count[f.libId]||0) + (f.servings ?? 1);
   const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'')).toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name));
   document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · search or scroll`;
@@ -466,9 +471,8 @@ function renderLibrary(d) {
     return `<div class="food-row ${c ? 'on' : ''}">
       <label><input type="checkbox" data-lib="${esc(f.id)}" ${c ? 'checked' : ''}>
         <span class="meta"><div>${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}${f.estimate ? ' · <span title="Typical values: Foodvisor only logged this inside a mixed meal">estimate</span>' : ''}</div></span>
-        ${c > 1 ? `<span class="badge">×${c}</span>` : ''}
-        <span class="nums">${fmt(f.calories,0)} kcal<small>${f.protein != null ? fmt(f.protein) + ' g protein' : ''}</small></span></label>
-      <button type="button" class="ghost small" data-plus="${esc(f.id)}" title="Add another serving">+1</button>
+        <span class="nums">${fmt((f.calories||0) * (c || 1),0)} kcal<small>${c && c !== 1 ? fmt(c,2) + ' × ' + fmt(f.calories,0) : f.protein != null ? fmt(f.protein) + ' g protein' : ''}</small></span></label>
+      ${c ? `<div class="qty"><button type="button" class="ghost" data-step="-0.5" data-food="${esc(f.id)}" title="Half a serving less">−</button><input type="number" inputmode="decimal" min="0" step="0.25" value="${+c.toFixed(2)}" data-qty="${esc(f.id)}" aria-label="Servings"><button type="button" class="ghost" data-step="0.5" data-food="${esc(f.id)}" title="Half a serving more">+</button><span>servings</span></div>` : ''}
       ${localFoodIds.has(f.id) ? `<button type="button" class="icon" data-delfood="${esc(f.id)}" title="Remove from library">×</button>` : ''}
     </div>`;
   }).join('') : `<div class="empty" style="margin:10px">${q ? 'No foods match “' + esc(q) + '”. Try the online search below, or add it yourself.' : 'Your library is empty. Add a food below.'}</div>`;
@@ -479,32 +483,45 @@ function renderLibrary(d) {
   document.getElementById('eatenList').innerHTML = dayFood.length ?
     `<h2 style="font-size:14px;margin:0 0 6px">Eaten ${esc(label)} <small>${fmt(tot.cal,0)} kcal · ${fmt(tot.pro,0)} g protein${d.profile.calorieTarget ? ' · ' + fmt(d.profile.calorieTarget - tot.cal,0) + ' kcal left' : ''}</small></h2>
      <table>${['Breakfast','Lunch','Dinner','Snack',undefined].map(m => dayFood.filter(f => m ? f.meal === m : !['Breakfast','Lunch','Dinner','Snack'].includes(f.meal)).map(f =>
-       `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${fmt(f.calories,0)} kcal</td>
+       `<tr><td style="color:var(--muted);width:90px">${esc(f.meal || '—')}</td><td>${f.servings != null && f.servings !== 1 ? fmt(f.servings,2) + ' × ' : ''}${esc(f.name || 'Food')}${f.serving ? ' <span class="note">' + esc(f.serving) + '</span>' : ''}</td><td style="white-space:nowrap">${fmt(f.calories,0)} kcal</td>
         <td>${f.id && localEntryIds.has(f.id) ? `<button type="button" class="icon" data-rm="${esc(f.id)}" title="Remove">×</button>` : ''}</td></tr>`).join('')).join('')}</table>` :
     `<div class="note">Nothing logged for ${esc(label)} yet. Tick a food above to add it.</div>`;
 }
 
-function logFood(food) {
-  const l = loadLocal(), e = { id: newId('e'), date: logDay(), meal: libMeal.value, name: food.name };
+// One entry per food per day; "servings" scales its numbers (0.5 = half a serving)
+function entryFor(food, n, meal, id) {
+  const e = { id: id || newId('e'), date: logDay(), meal: meal || libMeal.value, name: food.name };
   if (food.serving) e.serving = food.serving;
-  for (const k of ['calories','protein','carbs','fat']) if (food[k] != null) e[k] = food[k];
-  e.libId = food.id;
-  (l.food = l.food || []).push(e); saveLocal(l);
+  e.servings = Math.round(n * 100) / 100;
+  for (const k of ['calories','protein','carbs','fat']) if (food[k] != null) e[k] = Math.round(food[k] * n * 10) / 10;
+  e.libId = food.id; return e;
 }
-function unlogFood(libId) {
-  const l = loadLocal(), day = logDay();
-  l.food = (l.food||[]).filter(f => !(f.libId === libId && f.date === day)); saveLocal(l);
+function setServings(food, n) {
+  const l = loadLocal(), day = logDay(), mine = (l.food||[]).filter(f => f.libId === food.id && f.date === day);
+  const fromFile = merged().food.filter(f => f.libId === food.id && f.date === day && !mine.includes(f) && !(l.food||[]).some(x => x.id && x.id === f.id))
+    .reduce((a, f) => a + (f.servings ?? 1), 0);
+  const want = Math.max(0, (+n || 0) - fromFile);
+  l.food = (l.food||[]).filter(f => !(f.libId === food.id && f.date === day));
+  if (want > 0) l.food.push(entryFor(food, want, mine[0]?.meal, mine[0]?.id));
+  saveLocal(l);
 }
+function currentServings(id) { return merged().food.filter(f => f.libId === id && f.date === logDay()).reduce((a, f) => a + (f.servings ?? 1), 0); }
+function logFood(food) { setServings(food, currentServings(food.id) + 1); }
 const findFood = id => merged().foodLibrary.find(f => f.id === id);
 
 document.getElementById('foodList').addEventListener('change', e => {
   const id = e.target.dataset.lib; if (!id) return;
-  if (e.target.checked) { const f = findFood(id); if (f) logFood(f); } else unlogFood(id);
+  const f = findFood(id); if (f) setServings(f, e.target.checked ? 1 : 0);
   render();
 });
+document.getElementById('foodList').addEventListener('change', e => {
+  const id = e.target.dataset.qty; if (!id) return;
+  const f = findFood(id); if (f) { setServings(f, Math.max(0, +e.target.value || 0)); render(); }
+});
+document.getElementById('foodList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.qty) e.target.blur(); });
 document.getElementById('foodList').addEventListener('click', e => {
-  const plus = e.target.closest('[data-plus]'), del = e.target.closest('[data-delfood]');
-  if (plus) { const f = findFood(plus.dataset.plus); if (f) { logFood(f); render(); } }
+  const step = e.target.closest('[data-step]'), del = e.target.closest('[data-delfood]');
+  if (step) { const f = findFood(step.dataset.food); if (f) { setServings(f, Math.max(0, currentServings(f.id) + +step.dataset.step)); render(); } }
   if (del && confirm('Remove this food from your library?')) {
     const l = loadLocal(); l.foodLibrary = (l.foodLibrary||[]).filter(f => f.id !== del.dataset.delfood); saveLocal(l); render();
   }
