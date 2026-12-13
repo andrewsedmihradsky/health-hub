@@ -480,6 +480,31 @@
       "source": "zepp",
       "km": 24.4,
       "kcal": 679
+    },
+    {
+      "date": "2026-12-12",
+      "type": "Bike ride",
+      "minutes": 61,
+      "source": "zepp-screenshot",
+      "km": 24.4,
+      "kcal": 679,
+      "startTime": "12:43",
+      "pausedMin": 6.6,
+      "avgKmh": 24.1,
+      "maxKmh": 57.14,
+      "avgHR": 126,
+      "maxHR": 167,
+      "minHR": 79,
+      "aerobicTE": 5.0,
+      "anaerobicTE": 3.2,
+      "trainingLoad": 180,
+      "hrZonesMin": {
+        "vo2max": 3.3,
+        "anaerobic": 24.3,
+        "aerobic": 10.9,
+        "intensive": 17.8,
+        "light": 4.0
+      }
     }
   ],
   "habits": {

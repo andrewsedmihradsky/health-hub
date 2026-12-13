@@ -84,6 +84,9 @@
   button.icon { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 18px; line-height: 1; }
   .eaten { margin-top: 14px; font-size: 14px; }
   .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .zones { display: flex; height: 12px; border-radius: 99px; overflow: hidden; margin-top: 10px; background: var(--bg); }
+  .zone-key { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .zone-key i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
   .chip { font-size: 13px; background: var(--bg); border: 1px solid var(--line); border-radius: 99px; padding: 3px 10px; }
   .chip.mood { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
   .sleep-table { margin-top: 12px; overflow-x: auto; }
@@ -159,6 +162,7 @@
   <section class="card">
     <h2>Exercise <small>minutes per week, by week starting</small></h2>
     <div id="exEmpty"></div>
+    <div id="lastWorkout"></div>
     <div class="chart-wrap"><canvas id="exChart"></canvas></div>
     <table id="exTable"></table>
   </section>
@@ -341,6 +345,21 @@ function render() {
     { type: 'bar', label: 'Minutes', data: exByWeek, backgroundColor: css('--accent'), borderRadius: 4 },
     { type: 'line', label: 'Target', data: weeks.map(() => p.exerciseMinutesPerWeekTarget), borderColor: css('--muted'), borderDash: [6,4], borderWidth: 1.5, pointRadius: 0 } ] },
     options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }, scales: { y: { beginAtZero: true } } } });
+  // Last workout detail (from a Zepp workout screenshot)
+  const lw = [...d.exercise].reverse().find(e => e.avgHR || e.trainingLoad);
+  if (lw) {
+    const ZC = [['light','Light','#8b7cf6'],['intensive','Intensive','#3b82f6'],['aerobic','Aerobic','#14b8a6'],['anaerobic','Anaerobic','#f59e0b'],['vo2max','VO₂ max','#ef4444']];
+    const z = lw.hrZonesMin || {}, zt = sum(ZC.map(([k]) => z[k]||0));
+    const teWord = v => v == null ? '' : v >= 5 ? 'excessive' : v >= 4 ? 'highly improving' : v >= 3 ? 'improving' : v >= 2 ? 'maintaining' : v >= 1 ? 'minor' : 'none';
+    document.getElementById('lastWorkout').innerHTML =
+      `<h2 style="font-size:14px;margin:4px 0 8px">Last workout <small>${lw.date}${lw.startTime ? ' · ' + lw.startTime : ''} · ${lw.type||''}</small></h2><div class="tiles">` +
+      tile('Time', lw.minutes + ' min', lw.km ? `${lw.km} km${lw.avgKmh ? ' · ' + lw.avgKmh + ' km/h avg' : ''}` : '') +
+      tile('Heart rate', lw.avgHR ? lw.avgHR + ' bpm' : '—', lw.maxHR ? `avg · max ${lw.maxHR}` : '') +
+      tile('Burned', lw.kcal ? lw.kcal + ' kcal' : '—', 'watch estimate') +
+      tile('Training load', lw.trainingLoad ?? '—', lw.aerobicTE != null ? `aerobic TE ${lw.aerobicTE} (${teWord(lw.aerobicTE)}) · anaerobic ${lw.anaerobicTE}` : '') +
+      '</div>' + (zt ? '<div class="zones">' + ZC.map(([k,,c]) => z[k] ? `<div style="width:${z[k]/zt*100}%;background:${c}" title="${k}: ${fmt(z[k],0)} min"></div>` : '').join('') + '</div>' +
+      '<div class="zone-key">' + ZC.map(([k,l,c]) => z[k] ? `<span><i style="background:${c}"></i>${l} ${fmt(z[k],0)} min</span>` : '').join('') + '</div>' : '');
+  }
   const recentEx = d.exercise.slice(-5).reverse();
   document.getElementById('exTable').innerHTML = recentEx.length ?
     '<tr><th>Date</th><th>Activity</th><th>Minutes</th><th>Distance</th></tr>' + recentEx.map(e => `<tr><td>${e.date}</td><td>${e.type||''}</td><td>${e.minutes}</td><td>${e.km ? e.km + ' km' : '—'}</td></tr>`).join('') : '';
