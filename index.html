@@ -75,7 +75,7 @@
   .qty input { width: 58px; text-align: center; padding: 5px 4px; font-variant-numeric: tabular-nums; }
   .qty button { padding: 4px 10px; font-size: 16px; line-height: 1.2; }
   .qty span { font-size: 12px; color: var(--muted); margin-left: 2px; }
-  @media (max-width: 600px) { .food-row { flex-wrap: wrap; } .food-row > label { flex-basis: 100%; } .food-row .qty { margin: 0 0 6px 44px; } }
+  @media (max-width: 600px) { .food-row { flex-wrap: wrap; } .food-row > label { flex-basis: calc(100% - 50px); } .food-row .qty { margin: 0 0 6px 44px; } }
   .badge { background: var(--accent); color: #fff; border-radius: 99px; font-size: 12px; font-weight: 650; padding: 1px 8px; }
   button.small { padding: 5px 11px; font-size: 13px; }
   button.icon { background: transparent; color: var(--muted); border: none; padding: 4px 8px; font-size: 18px; line-height: 1; }
@@ -108,6 +108,7 @@
       <label>Date <input type="date" id="libDate"></label>
       <label>Meal <select id="libMeal"><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></label>
     </div>
+    <div class="note" id="libUndo" style="margin-top:8px"></div>
     <div class="food-list" id="foodList"></div>
     <div class="eaten" id="eatenList"></div>
 
@@ -248,7 +249,8 @@ function merged() {
   const d = structuredClone(base), l = loadLocal();
   for (const k of ['weights','food','exercise','vitals']) d[k] = [...(d[k]||[]), ...((l[k])||[])];
   d.daily = d.daily || [];
-  d.foodLibrary = [...(d.foodLibrary ?? DEFAULT_FOODS), ...(l.foodLibrary||[])];
+  const removedFoods = new Set(l.removedFoods || []); // foods deleted on the page; Copy updated data.json leaves them out
+  d.foodLibrary = [...(d.foodLibrary ?? DEFAULT_FOODS), ...(l.foodLibrary||[])].filter(f => !removedFoods.has(f.id));
   d.habits = d.habits || { list: [], log: {} };
   d.habits.log = { ...(d.habits.log||{}) };
   const RENAMED = { '8 glasses of water': 'Hydrated' };
@@ -410,7 +412,7 @@ function render() {
 
   renderLibrary(d);
 
-  const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
+  const l = loadLocal(), n = ['weights','food','exercise','vitals','foodLibrary','removedFoods'].reduce((a,k) => a + (l[k]?.length||0), 0) + Object.keys(l.habitLog||{}).length;
   document.getElementById('localNote').textContent = n ? `${n} change(s) saved only in this browser — copy them into data.json to keep them.` : '';
 }
 
@@ -465,6 +467,7 @@ function renderLibrary(d) {
   const count = {}; for (const f of dayFood) if (f.libId) count[f.libId] = (count[f.libId]||0) + (f.servings ?? 1);
   const foods = d.foodLibrary.filter(f => !q || (f.name + ' ' + (f.serving||'')).toLowerCase().includes(q))
     .sort((a, b) => a.name.localeCompare(b.name));
+  showUndo();
   document.getElementById('libSummary').textContent = q ? `${foods.length} of ${d.foodLibrary.length} foods match` : `${d.foodLibrary.length} foods · search or scroll`;
   document.getElementById('foodList').innerHTML = foods.length ? foods.map(f => {
     const c = count[f.id] || 0;
@@ -472,8 +475,8 @@ function renderLibrary(d) {
       <label><input type="checkbox" data-lib="${esc(f.id)}" ${c ? 'checked' : ''}>
         <span class="meta"><div>${esc(f.name)}</div><div class="serv">${esc(f.serving || '')}${f.estimate ? ' · <span title="Typical values: Foodvisor only logged this inside a mixed meal">estimate</span>' : ''}</div></span>
         <span class="nums">${fmt((f.calories||0) * (c || 1),0)} kcal<small>${c && c !== 1 ? fmt(c,2) + ' × ' + fmt(f.calories,0) : f.protein != null ? fmt(f.protein) + ' g protein' : ''}</small></span></label>
+      <button type="button" class="icon" data-delfood="${esc(f.id)}" title="Delete from library" aria-label="Delete ${esc(f.name)} from library">🗑</button>
       ${c ? `<div class="qty"><button type="button" class="ghost" data-step="-0.5" data-food="${esc(f.id)}" title="Half a serving less">−</button><input type="number" inputmode="decimal" min="0" step="0.25" value="${+c.toFixed(2)}" data-qty="${esc(f.id)}" aria-label="Servings"><button type="button" class="ghost" data-step="0.5" data-food="${esc(f.id)}" title="Half a serving more">+</button><span>servings</span></div>` : ''}
-      ${localFoodIds.has(f.id) ? `<button type="button" class="icon" data-delfood="${esc(f.id)}" title="Remove from library">×</button>` : ''}
     </div>`;
   }).join('') : `<div class="empty" style="margin:10px">${q ? 'No foods match “' + esc(q) + '”. Try the online search below, or add it yourself.' : 'Your library is empty. Add a food below.'}</div>`;
 
@@ -522,9 +525,27 @@ document.getElementById('foodList').addEventListener('keydown', e => { if (e.key
 document.getElementById('foodList').addEventListener('click', e => {
   const step = e.target.closest('[data-step]'), del = e.target.closest('[data-delfood]');
   if (step) { const f = findFood(step.dataset.food); if (f) { setServings(f, Math.max(0, currentServings(f.id) + +step.dataset.step)); render(); } }
-  if (del && confirm('Remove this food from your library?')) {
-    const l = loadLocal(); l.foodLibrary = (l.foodLibrary||[]).filter(f => f.id !== del.dataset.delfood); saveLocal(l); render();
+  if (del) {
+    const f = findFood(del.dataset.delfood);
+    if (f && confirm(`Delete “${f.name}” (${f.serving || 'no serving size'}) from your food library? Anything you’ve already logged stays.`)) {
+      const l = loadLocal(), mine = (l.foodLibrary||[]).some(x => x.id === f.id);
+      if (mine) l.foodLibrary = l.foodLibrary.filter(x => x.id !== f.id);
+      else l.removedFoods = [...new Set([...(l.removedFoods||[]), f.id])];
+      saveLocal(l); lastDeleted = { food: f, mine }; render();
+    }
   }
+});
+let lastDeleted = null;
+function showUndo() {
+  const el = document.getElementById('libUndo');
+  el.innerHTML = lastDeleted ? `Deleted “${esc(lastDeleted.food.name)}”. <button type="button" class="ghost small" id="undoDel">Undo</button>` : '';
+}
+document.getElementById('libUndo').addEventListener('click', e => {
+  if (e.target.id !== 'undoDel' || !lastDeleted) return;
+  const l = loadLocal(), { food, mine } = lastDeleted;
+  if (mine) (l.foodLibrary = l.foodLibrary || []).push(food);
+  else l.removedFoods = (l.removedFoods||[]).filter(id => id !== food.id);
+  saveLocal(l); lastDeleted = null; render();
 });
 document.getElementById('eatenList').addEventListener('click', e => {
   const rm = e.target.closest('[data-rm]'); if (!rm) return;
