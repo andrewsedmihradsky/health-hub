@@ -79,6 +79,7 @@
   .rex .head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 15px; }
   pre.res { white-space: pre-wrap; font: 13px/1.45 ui-monospace, Menlo, monospace; background: var(--card); border-radius: 8px; padding: 10px; margin: 10px 0; }
   .row2 { display: flex; gap: 8px; margin-top: 10px; } .row2 .main { flex: 1; }
+  a.vid { font-size: 12px; font-weight: 600; white-space: nowrap; text-decoration: none; border: 1px solid var(--accent); border-radius: 99px; padding: 1px 8px; margin-left: 4px; vertical-align: 2px; }
 </style>
 </head>
 <body>
@@ -115,7 +116,9 @@ fetch('workouts.json', { cache: 'no-store' }).then(r => r.json()).then(data => {
   stateKey = `healthhub-workout-${W.id}-${today()}`;
   st = store.get(stateKey, { start: null, done: {}, finished: false });
   st.log ||= {};
-  lastSession = (store.get(HIST_KEY, {})[W.id] || []).filter(x => x.date < today()).at(-1) || null;
+  allWorkouts = data.workouts;
+  buildHistory(null);
+  fetch('data.json', { cache: 'no-store' }).then(r => r.json()).then(j => { buildHistory(j); if (!st.finished) rerender(); }).catch(() => {});
   render(data.notes);
   tick(); setInterval(tick, 1000);
 }).catch(() => app.innerHTML = '<p>Couldn’t load the workouts. Check your connection and reload.</p>');
@@ -129,9 +132,51 @@ function showList(data) {
 }
 
 const HIST_KEY = 'healthhub-strength-history';
+const loggableItem = it => !/min\b/.test(it.reps) && !/^(mobility|stretch|walk and stretch)$/i.test(it.name) && !/bike|rower|walk or/i.test(it.name);
 const loggable = (b, it) => !/warm|cool/i.test(b.title) && !/min\b/.test(it.reps);
 const FEELS = [['TE', 'Too easy'], ['JR', 'Just right'], ['TH', 'Too hard']];
-let lastSession = null; // the most recent earlier session of this workout, for hints
+// What you did last time on each exercise (any workout, from this phone or from data.json), and what to try next
+let lastByName = {}, allWorkouts = [];
+function buildHistory(dataJson) {
+  const sessions = [];
+  for (const [wid, list] of Object.entries(store.get(HIST_KEY, {}))) {
+    const w = allWorkouts.find(x => x.id === wid); if (!w) continue;
+    for (const ses of list) {
+      const byName = {};
+      for (const [k, v] of Object.entries(ses.log || {})) {
+        const [bi, ii, si] = k.split('.').map(Number), it = w.blocks[bi]?.items[ii];
+        if (it && (v.kg != null || v.reps != null)) (byName[it.name] ||= [])[si] = v;
+      }
+      for (const [name, sets] of Object.entries(byName)) sessions.push({ date: ses.date, name, sets: sets.filter(Boolean) });
+    }
+  }
+  for (const e of dataJson?.exercise || []) for (const x of e.strength || []) sessions.push({ date: e.date, name: x.name, sets: x.sets || [] });
+  lastByName = {};
+  for (const ses of sessions) if (ses.date < today() && ses.sets.length && (!lastByName[ses.name] || ses.date >= lastByName[ses.name].date)) lastByName[ses.name] = ses;
+}
+const range = reps => { const m = String(reps).match(/^(\d+)(?:–(\d+))?(?:\s+each\s+\w+)?$/); return m ? { lo: +m[1], hi: +(m[2] || m[1]) } : null; };
+// Progression: everything too easy, or the top of the rep range hit on every set with nothing too hard → go up a step.
+// Mostly too hard → a step lighter. Some too hard → same weight. Otherwise same weight, one more rep per set.
+function plan(it) {
+  const last = lastByName[it.name]; if (!last) return null;
+  const sets = last.sets, r = range(it.reps), kgs = sets.map(x => x.kg).filter(v => v != null);
+  const base = kgs.length ? Math.max(...kgs) : null, feels = sets.map(x => x.feel).filter(Boolean);
+  const th = feels.filter(f => f === 'TH').length, allTE = feels.length === sets.length && feels.every(f => f === 'TE');
+  const topHit = r && sets.every(x => x.reps >= r.hi);
+  const oneBell = W.place === 'home', step = base == null ? 0 : base < 20 ? 2 : base < 60 ? 2.5 : 5;
+  const up = allTE || (topHit && !th), down = th > sets.length / 2;
+  if (up) return base == null || oneBell
+    ? { kg: base, text: `Too easy last time: add 2 reps per set${oneBell ? ', or lower the bell more slowly (3 seconds down)' : ''}.` }
+    : { kg: base + step, text: `Go up to <b>${fmtKg(base + step)} kg</b> today (last time: ${fmtKg(base)} kg felt ${allTE ? 'too easy' : 'good at the top of the range'}). Expect a rep or two fewer.` };
+  if (down) return base == null ? { kg: null, text: 'Hard last time: do fewer reps, or an easier version.' }
+    : { kg: Math.max(0, base - step), text: `Go a little lighter: <b>${fmtKg(base - step)} kg</b> today, and own the form.` };
+  if (th) return { kg: base, text: `Stay at <b>${base != null ? fmtKg(base) + ' kg' : 'the same'}</b> and try to make every set feel just right.` };
+  return { kg: base, text: `Stay at <b>${base != null ? fmtKg(base) + ' kg' : 'the same'}</b> and aim for one more rep per set${r ? ` (up to ${r.hi})` : ''}.` };
+}
+const fmtKg = v => +(+v).toFixed(1);
+const video = it => it.video || `https://www.youtube.com/results?search_query=${encodeURIComponent(it.name.replace(/\s*\(.*?\)/g, '') + ' exercise how to form #shorts')}`;
+const vlink = it => `<a class="vid" href="${esc(video(it))}" target="_blank" rel="noopener">▶ Video</a>`;
+const lastFor = k => { const [bi, ii, si] = k.split('.').map(Number), it = W.blocks[bi]?.items[ii]; return { it, last: (it && lastByName[it.name]?.sets?.[si]) || {} }; };
 
 function render(notes) {
   let h = `<p class="focus">${esc(W.focus)} About ${W.minutes} minutes.</p>
@@ -143,7 +188,7 @@ function render(notes) {
       for (let r = 0; r < b.rounds; r++) {
         const allDone = b.items.every((_, ii) => st.done[`${bi}.${ii}.${r}`]);
         h += `<div class="round ${allDone ? 'done' : ''}"><h3>Round ${r+1} of ${b.rounds}</h3>` + b.items.map((it, ii) =>
-          `<div class="rex"><div class="head"><span>${esc(it.name)}</span><span class="r">${esc(it.reps)}</span></div>${setRow(`${bi}.${ii}.${r}`, bi, r, null, true)}</div>`).join('') + '</div>';
+          `<div class="rex"><div class="head"><span>${esc(it.name)} ${vlink(it)}</span><span class="r">${esc(it.reps)}</span></div>${setRow(`${bi}.${ii}.${r}`, bi, r, null, true)}</div>`).join('') + '</div>';
       }
     } else {
       h += b.items.map((it, ii) => exCard(it, `${bi}.${ii}`, bi, loggable(b, it))).join('');
@@ -156,28 +201,26 @@ function render(notes) {
   app.innerHTML = h;
 }
 function setRow(k, bi, round, setNo, log) {
-  const v = st.log[k] || {}, last = lastSession?.log?.[k] || {}, on = st.done[k];
+  const v = st.log[k] || {}, { it, last } = lastFor(k), pl = it ? plan(it) : null, on = st.done[k], kgHint = pl?.kg ?? last.kg;
   if (!log) return `<button type="button" class="set ${on ? 'on' : ''}" data-tick="${k}" data-b="${bi}">${setNo ? 'Set ' + setNo : 'Done'}</button>`;
   return `<div class="setrow ${on ? 'on' : ''}">
     ${setNo ? `<span class="sn">${setNo}</span>` : ''}
-    <input class="kg" inputmode="decimal" data-k="${k}" data-f="kg" value="${esc(v.kg ?? '')}" placeholder="${last.kg != null ? esc(last.kg) : 'kg'}" aria-label="Weight in kg">
+    <input class="kg" inputmode="decimal" data-k="${k}" data-f="kg" value="${esc(v.kg ?? '')}" placeholder="${kgHint != null ? esc(fmtKg(kgHint)) : 'kg'}" aria-label="Weight in kg">
     <input class="rp" inputmode="numeric" data-k="${k}" data-f="reps" value="${esc(v.reps ?? '')}" placeholder="${last.reps != null ? esc(last.reps) : 'reps'}" aria-label="Reps">
     <span class="feel">${FEELS.map(([f, t]) => `<button type="button" data-k="${k}" data-feel="${f}" title="${t}" class="${v.feel === f ? 'on ' + f : ''}">${f}</button>`).join('')}</span>
     <button type="button" class="tick ${on ? 'on' : ''}" data-tick="${k}" data-b="${bi}" ${round != null ? `data-r="${round}"` : ''} aria-label="Set done">✓</button>
   </div>`;
 }
-function hint(key, it) {
-  const sets = Array.from({ length: it.sets }, (_, s) => lastSession?.log?.[`${key}.${s}`]).filter(Boolean);
-  if (!sets.length) return '';
-  const feels = sets.map(x => x.feel).filter(Boolean);
-  const tip = feels.length && feels.every(f => f === 'TE') ? ' Felt too easy: go up a little today.' : feels.includes('TH') ? ' Felt hard: keep the weight or go a little lighter.' : '';
-  return `<div class="last">Last time (${esc(lastSession.date.slice(5))}): ${sets.map(x => `${x.kg ?? '–'}${x.kg != null ? ' kg' : ''} × ${x.reps ?? '–'}${x.feel ? ' ' + x.feel : ''}`).join(' · ')}.${tip}</div>`;
+function hint(it) {
+  const last = lastByName[it.name]; if (!last) return '';
+  const pl = plan(it);
+  return `<div class="last">Last time (${esc(last.date.slice(5))}): ${last.sets.map(x => `${x.kg != null ? fmtKg(x.kg) + ' kg' : 'bodyweight'} × ${x.reps ?? '–'}${x.feel ? ' ' + x.feel : ''}`).join(' · ')}${pl ? `<br>Today: ${pl.text}` : ''}</div>`;
 }
 function exCard(it, key, bi, log) {
   const rows = key == null ? '' : `<div class="sets ${log ? 'logs' : ''}">${Array.from({ length: it.sets }, (_, s) => setRow(`${key}.${s}`, bi, null, it.sets > 1 ? s + 1 : (log ? 1 : null), log)).join('')}</div>`;
   const allDone = key != null && Array.from({ length: it.sets }, (_, s) => st.done[`${key}.${s}`]).every(Boolean);
-  return `<div class="ex ${allDone ? 'done' : ''}"><div class="head"><span class="name">${esc(it.name)}</span><span class="reps">${key == null ? '' : it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps)}</span></div>
-    ${it.cue ? `<div class="cue">${esc(it.cue)}</div>` : ''}${it.swap ? `<div class="swap">Swap: ${esc(it.swap)}</div>` : ''}${key != null && log ? hint(key, it) : ''}${rows}</div>`;
+  return `<div class="ex ${allDone ? 'done' : ''}"><div class="head"><span class="name">${esc(it.name)} ${loggableItem(it) ? vlink(it) : ''}</span><span class="reps">${key == null ? '' : it.sets > 1 ? it.sets + ' × ' : ''}${esc(it.reps)}</span></div>
+    ${it.cue ? `<div class="cue">${esc(it.cue)}</div>` : ''}${it.swap ? `<div class="swap">Swap: ${esc(it.swap)}</div>` : ''}${(key != null && log) || key == null ? hint(it) : ''}${rows}</div>`;
 }
 
 app.addEventListener('click', e => {
@@ -202,8 +245,8 @@ function toggle(k, bi, on, round) {
   if (!st.start) { st.start = Date.now(); keepAwake(); }
   if (on) {
     st.done[k] = true;
-    const last = lastSession?.log?.[k], v = st.log[k] ||= {}; // an empty box takes last time's number
-    if (last) { if (v.kg == null && last.kg != null) v.kg = last.kg; if (v.reps == null && last.reps != null) v.reps = last.reps; }
+    const { it, last } = lastFor(k), pl = it ? plan(it) : null, v = st.log[k] ||= {}; // an empty box takes today's suggested weight
+    const kg = pl?.kg ?? last.kg; if (v.kg == null && kg != null) v.kg = fmtKg(kg); if (v.reps == null && last.reps != null) v.reps = last.reps;
   } else delete st.done[k];
   save();
   const b = W.blocks[bi];
