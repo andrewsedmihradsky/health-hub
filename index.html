@@ -44,8 +44,8 @@
   .habits td.cell { text-align: center; cursor: pointer; user-select: none; width: 30px; }
   .dot { display: inline-block; width: 22px; height: 22px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
   .dot.on { background: var(--accent); border-color: var(--accent); }
-  .habit-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-  .habit-list label { display: flex; align-items: center; gap: 12px; font-size: 16px; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
+  .habit-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .habit-list label { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 650; color: var(--ink); background: var(--bg); border-radius: 10px; padding: 12px 14px; cursor: pointer; }
   .habit-list input { width: 22px; height: 22px; accent-color: var(--accent); margin: 0; }
   .habit-list label.on { background: var(--accent-soft); }
   form.log { display: grid; gap: 10px; grid-template-columns: minmax(0, 260px) auto; justify-content: start; align-items: end; }
@@ -129,8 +129,9 @@
   </section>
 
   <section class="card" id="habitsCard">
-    <h2>Today’s habits <small id="habitCount"></small></h2>
-    <div id="habitList" class="habit-list"></div>
+    <h2>Today <small id="habitCount"></small></h2>
+    <div class="tiles" id="glanceTiles"></div>
+    <div id="habitList" class="habit-list" style="margin-top:12px"></div>
   </section>
 
   <section class="card" id="sleepCard">
@@ -149,11 +150,6 @@
     <div id="lastWorkout"></div>
     <div class="chart-wrap"><canvas id="exChart"></canvas></div>
     <table id="exTable"></table>
-  </section>
-
-  <section class="card" id="glance">
-    <h2>At a glance</h2>
-    <div class="tiles" id="glanceTiles"></div>
   </section>
 
   <section class="card">
@@ -195,7 +191,7 @@ function merged() {
   d.foodLibrary = [...(d.foodLibrary ?? DEFAULT_FOODS), ...(l.foodLibrary||[])].filter(f => !removedFoods.has(f.id));
   d.habits = d.habits || { list: [], log: {} };
   d.habits.log = { ...(d.habits.log||{}) };
-  const RENAMED = { '8 glasses of water': 'Hydrated' };
+  const RENAMED = { '8 glasses of water': 'H2O', 'Hydrated': 'H2O', 'Logged all food': 'Log Food', '30+ min of exercise': '30 EXC', 'Hit protein target': '160 PRO', 'Nothing to eat after 8 pm': '8PM FAST' };
   for (const [day, items] of Object.entries(l.habitLog || {})) d.habits.log[day] = items.map(h => RENAMED[h] || h);
   d.exercise = d.exercise.filter(e => (+e.minutes||0) >= 10); // workouts under 10 min are never counted
   for (const k of ['weights','food','exercise','vitals']) d[k].sort((a,b) => a.date.localeCompare(b.date));
@@ -264,12 +260,10 @@ function render() {
     titleLost.textContent = lost >= 0 ? `${fmt(lost)} kg lost since ${sinceLbl}` : `${fmt(-lost)} kg gained since ${sinceLbl}`;
     titleLost.className = 'title-cal' + (lost < 0 ? ' over' : '');
   } else titleLost.textContent = '';
-  const tH = (d.habits.log[t]||[]).length;
   document.getElementById('glanceTiles').innerHTML =
     tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
     tile('Protein today', tc ? fmt(tc.protein,0)+' g' : '—', p.proteinTargetG ? `target ${p.proteinTargetG} g` : '') +
     tile('Exercise today', tEx + ' min', '') +
-    tile('Habits today', `${tH}/${d.habits.list.length}`, '') +
     tile('Latest weight', latest ? fmt(latest.kg)+' kg' : '—', latest ? latest.date : '');
 
   // Exercise
@@ -317,7 +311,7 @@ function render() {
 
   // Habits (today only)
   const doneToday = d.habits.log[t] || [];
-  document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} done`;
+  document.getElementById('habitCount').textContent = `${doneToday.length} of ${d.habits.list.length} habits done`;
   document.getElementById('habitList').innerHTML = d.habits.list.map(h => {
     const on = doneToday.includes(h);
     return `<label class="${on ? 'on' : ''}"><input type="checkbox" data-habit="${h.replace(/"/g,'&quot;')}" ${on ? 'checked' : ''}>${h}</label>`;
