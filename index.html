@@ -94,7 +94,7 @@
 </head>
 <body>
 <header>
-  <h1>Health Hub <span id="titleCal" class="title-cal"></span></h1>
+  <h1>Health Hub <span id="titleCal" class="title-cal"></span><span id="titleLost" class="title-cal"></span></h1>
   <p id="subtitle">Loading…</p>
 </header>
 
@@ -320,6 +320,11 @@ function render() {
   const titleCal = document.getElementById('titleCal'), tcal = tc ? tc.cal : 0;
   titleCal.textContent = `${fmt(tcal,0)}${p.calorieTarget ? ' / ' + p.calorieTarget : ''} kcal today`;
   titleCal.className = 'title-cal' + (p.calorieTarget && tcal > p.calorieTarget ? ' over' : '');
+  const titleLost = document.getElementById('titleLost'), sinceLbl = new Date(p.startDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (latest && lost != null) {
+    titleLost.textContent = lost >= 0 ? `${fmt(lost)} kg lost since ${sinceLbl}` : `${fmt(-lost)} kg gained since ${sinceLbl}`;
+    titleLost.className = 'title-cal' + (lost < 0 ? ' over' : '');
+  } else titleLost.textContent = '';
   const tH = (d.habits.log[t]||[]).length;
   document.getElementById('glanceTiles').innerHTML =
     tile('Today’s calories', tc ? fmt(tc.cal,0) : '—', p.calorieTarget ? (tc ? (tc.cal <= p.calorieTarget ? `${fmt(p.calorieTarget - tc.cal,0)} left of ${p.calorieTarget}` : `${fmt(tc.cal - p.calorieTarget,0)} over ${p.calorieTarget}`) : `target ${p.calorieTarget}`) : 'no target set') +
