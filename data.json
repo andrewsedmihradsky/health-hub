@@ -228,7 +228,7 @@
       "date": "2026-12-14",
       "meal": "Dinner",
       "time": "18:30",
-      "name": "Chicken tacos with slaw",
+      "name": "Simple Chicken Tacos from Smitten Kitchen",
       "serving": "3 tacos",
       "servings": 1,
       "calories": 765,
@@ -1807,7 +1807,7 @@
     },
     {
       "id": "meal-chicken-tacos-slaw",
-      "name": "Chicken tacos with slaw",
+      "name": "Simple Chicken Tacos from Smitten Kitchen",
       "serving": "3 tacos",
       "calories": 765,
       "protein": 45.0,
