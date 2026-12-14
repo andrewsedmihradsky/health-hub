@@ -197,6 +197,19 @@
       "carbs": 43.2,
       "fat": 25.6,
       "libId": "ruffles-sour-cream-onion"
+    },
+    {
+      "date": "2026-12-14",
+      "meal": "Lunch",
+      "time": "12:30",
+      "name": "Roma pizza with Emmentaler and roast chicken",
+      "serving": "1 plate",
+      "servings": 1,
+      "calories": 484,
+      "protein": 36.7,
+      "carbs": 33.9,
+      "fat": 22.5,
+      "libId": "meal-roma-pizza-emmentaler-chicken"
     }
   ],
   "exercise": [
@@ -1718,6 +1731,43 @@
       "protein": 6.4,
       "carbs": 43.2,
       "fat": 25.6
+    },
+    {
+      "id": "meal-roma-pizza-emmentaler-chicken",
+      "name": "Roma pizza with Emmentaler and roast chicken",
+      "serving": "1 plate",
+      "calories": 484,
+      "protein": 36.7,
+      "carbs": 33.9,
+      "fat": 22.5,
+      "meal": true,
+      "estimate": true,
+      "items": [
+        {
+          "name": "Roma Bakery bread pizza (vegan)",
+          "amount": "100 g",
+          "calories": 233,
+          "protein": 6.7,
+          "carbs": 33.3,
+          "fat": 8.3
+        },
+        {
+          "name": "Starsky Austrian Alpen Emmentaler cheese",
+          "amount": "40 g",
+          "calories": 152,
+          "protein": 11.4,
+          "carbs": 0.6,
+          "fat": 12
+        },
+        {
+          "name": "Roast chicken, sliced",
+          "amount": "60 g",
+          "calories": 99,
+          "protein": 18.6,
+          "carbs": 0,
+          "fat": 2.2
+        }
+      ]
     }
   ],
   "challenges": [
