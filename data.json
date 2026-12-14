@@ -184,6 +184,19 @@
       "carbs": 6,
       "fat": 2.5,
       "libId": "meal-homemade-latte"
+    },
+    {
+      "date": "2026-12-13",
+      "meal": "Snack",
+      "time": "22:53",
+      "name": "Ruffles Sour Cream 'n Onion chips",
+      "serving": "80 g (~35 chips)",
+      "servings": 1,
+      "calories": 432,
+      "protein": 6.4,
+      "carbs": 43.2,
+      "fat": 25.6,
+      "libId": "ruffles-sour-cream-onion"
     }
   ],
   "exercise": [
@@ -1678,6 +1691,15 @@
           "fat": 0
         }
       ]
+    },
+    {
+      "id": "ruffles-sour-cream-onion",
+      "name": "Ruffles Sour Cream 'n Onion chips",
+      "serving": "80 g (~35 chips)",
+      "calories": 432,
+      "protein": 6.4,
+      "carbs": 43.2,
+      "fat": 25.6
     }
   ],
   "challenges": [
