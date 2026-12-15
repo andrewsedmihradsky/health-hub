@@ -1721,6 +1721,20 @@
       ],
       "wakeMood": "Sleepy",
       "sleepSource": "zepp-screenshot"
+    },
+    {
+      "date": "2026-12-15",
+      "sleepMin": 296,
+      "deepMin": 44,
+      "remMin": 73,
+      "awakeMin": 25,
+      "wakeups": 12,
+      "bedtime": "22:58",
+      "wakeTime": "04:19",
+      "regularity": 77,
+      "sleepScore": 50,
+      "napMin": 34,
+      "sleepSource": "zepp-screenshot"
     }
   ],
   "foodLibrary": [
