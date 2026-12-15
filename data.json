@@ -236,6 +236,19 @@
       "carbs": 64.6,
       "fat": 36.4,
       "libId": "meal-chicken-tacos-slaw"
+    },
+    {
+      "date": "2026-12-15",
+      "meal": "Breakfast",
+      "time": "08:14",
+      "name": "Chocolate protein shake with multivitamin",
+      "serving": "1 carton + 1 tablet",
+      "servings": 1,
+      "calories": 160,
+      "protein": 30,
+      "carbs": 5,
+      "fat": 2.5,
+      "libId": "meal-chocolate-protein-shake-multivitamin"
     }
   ],
   "exercise": [
@@ -1909,6 +1922,34 @@
           "protein": 0.7,
           "carbs": 1,
           "fat": 0.3
+        }
+      ]
+    },
+    {
+      "id": "meal-chocolate-protein-shake-multivitamin",
+      "name": "Chocolate protein shake with multivitamin",
+      "serving": "1 carton + 1 tablet",
+      "calories": 160,
+      "protein": 30,
+      "carbs": 5,
+      "fat": 2.5,
+      "meal": true,
+      "items": [
+        {
+          "name": "Kirkland Signature Protein Shake, chocolate",
+          "amount": "1 carton (325 mL)",
+          "calories": 160,
+          "protein": 30,
+          "carbs": 5,
+          "fat": 2.5
+        },
+        {
+          "name": "Kirkland Signature Men 50+ multivitamin",
+          "amount": "1 tablet",
+          "calories": 0,
+          "protein": 0,
+          "carbs": 0,
+          "fat": 0
         }
       ]
     }
