@@ -1748,6 +1748,19 @@
       "sleepScore": 50,
       "napMin": 34,
       "sleepSource": "zepp-screenshot"
+    },
+    {
+      "date": "2026-12-16",
+      "sleepMin": 306,
+      "deepMin": 46,
+      "remMin": 78,
+      "awakeMin": 108,
+      "wakeups": 14,
+      "bedtime": "00:12",
+      "wakeTime": "07:06",
+      "regularity": 70,
+      "sleepScore": 48,
+      "sleepSource": "zepp-screenshot"
     }
   ],
   "foodLibrary": [
