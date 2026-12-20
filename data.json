@@ -1761,6 +1761,23 @@
       "regularity": 70,
       "sleepScore": 48,
       "sleepSource": "zepp-screenshot"
+    },
+    {
+      "date": "2026-12-20",
+      "sleepMin": 419,
+      "deepMin": 112,
+      "remMin": 67,
+      "awakeMin": 59,
+      "wakeups": 16,
+      "bedtime": "23:57",
+      "wakeTime": "07:55",
+      "regularity": 2,
+      "sleepScore": 66,
+      "sleepTags": [
+        "Sick"
+      ],
+      "wakeMood": "Sleepy",
+      "sleepSource": "zepp-screenshot"
     }
   ],
   "foodLibrary": [
