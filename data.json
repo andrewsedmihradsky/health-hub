@@ -1800,6 +1800,17 @@
       ],
       "wakeMood": "Sleepy",
       "sleepSource": "zepp-screenshot"
+    },
+    {
+      "date": "2026-12-21",
+      "sleepMin": 342,
+      "deepMin": 66,
+      "remMin": 57,
+      "awakeMin": 79,
+      "wakeups": 6,
+      "regularity": 14,
+      "sleepScore": 58,
+      "sleepSource": "zepp-screenshot"
     }
   ],
   "foodLibrary": [
