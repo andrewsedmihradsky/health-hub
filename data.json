@@ -249,6 +249,19 @@
       "carbs": 5,
       "fat": 2.5,
       "libId": "meal-chocolate-protein-shake-multivitamin"
+    },
+    {
+      "date": "2026-12-21",
+      "meal": "Breakfast",
+      "time": "08:45",
+      "name": "Blueberry chia yogurt bowl with cream cheese and labneh toast",
+      "serving": "1 plate",
+      "servings": 1,
+      "calories": 482,
+      "protein": 27.6,
+      "carbs": 50.5,
+      "fat": 18.3,
+      "libId": "meal-blueberry-chia-yogurt-labneh-toast"
     }
   ],
   "exercise": [
@@ -2013,6 +2026,67 @@
           "protein": 0,
           "carbs": 0,
           "fat": 0
+        }
+      ]
+    },
+    {
+      "id": "meal-blueberry-chia-yogurt-labneh-toast",
+      "name": "Blueberry chia yogurt bowl with cream cheese and labneh toast",
+      "serving": "1 plate",
+      "calories": 482,
+      "protein": 27.6,
+      "carbs": 50.5,
+      "fat": 18.3,
+      "meal": true,
+      "estimate": true,
+      "items": [
+        {
+          "name": "Kirkland Signature Greek yogurt, plain 0%",
+          "amount": "¾ cup (180 g)",
+          "calories": 103,
+          "protein": 17.3,
+          "carbs": 7.8,
+          "fat": 0
+        },
+        {
+          "name": "Wild blueberries, frozen",
+          "amount": "½ cup (70 g)",
+          "calories": 40,
+          "protein": 0.5,
+          "carbs": 9.7,
+          "fat": 0.2
+        },
+        {
+          "name": "Chia seeds",
+          "amount": "1 tbsp (12 g)",
+          "calories": 58,
+          "protein": 2.0,
+          "carbs": 5.0,
+          "fat": 3.7
+        },
+        {
+          "name": "Crusty bread, toasted",
+          "amount": "1 large slice, halved (~50 g)",
+          "calories": 130,
+          "protein": 4.5,
+          "carbs": 25,
+          "fat": 1
+        },
+        {
+          "name": "Green onion cream cheese",
+          "amount": "2 tbsp (30 g)",
+          "calories": 100,
+          "protein": 1.5,
+          "carbs": 1.5,
+          "fat": 9.5
+        },
+        {
+          "name": "Labneh",
+          "amount": "2 tbsp (30 g)",
+          "calories": 51,
+          "protein": 1.8,
+          "carbs": 1.5,
+          "fat": 3.9
         }
       ]
     }
