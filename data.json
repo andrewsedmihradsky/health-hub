@@ -618,6 +618,28 @@
         "intensive": 2.7,
         "light": 12.2
       }
+    },
+    {
+      "date": "2026-12-21",
+      "type": "Walk",
+      "minutes": 71,
+      "source": "zepp-screenshot",
+      "km": 5.2,
+      "kcal": 494,
+      "steps": 7684,
+      "startTime": "07:23",
+      "avgKmh": 4.37,
+      "maxKmh": 8.8,
+      "avgHR": 90,
+      "maxHR": 130,
+      "trainingLoad": 8,
+      "hrZonesMin": {
+        "vo2max": 0,
+        "anaerobic": 0,
+        "aerobic": 2.4,
+        "intensive": 6.8,
+        "light": 42.7
+      }
     }
   ],
   "habits": {
