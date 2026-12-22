@@ -155,7 +155,7 @@
       "date": "2026-12-13",
       "meal": "Breakfast",
       "name": "Greek yogurt with wild blueberries and Vector cereal",
-      "serving": "1 cup Kirkland Greek yogurt 0% + \u00bd cup wild blueberries + 1 cup Vector",
+      "serving": "1 cup Kirkland Greek yogurt 0% + ½ cup wild blueberries + 1 cup Vector",
       "calories": 361,
       "protein": 26.8,
       "carbs": 57,
@@ -1866,7 +1866,7 @@
     {
       "id": "greek-yogurt-wild-blueberries-vector-breakfast",
       "name": "Greek yogurt with wild blueberries and Vector cereal",
-      "serving": "1 cup Kirkland Greek yogurt 0% + \u00bd cup wild blueberries + 1 cup Vector",
+      "serving": "1 cup Kirkland Greek yogurt 0% + ½ cup wild blueberries + 1 cup Vector",
       "calories": 361,
       "protein": 26.8,
       "carbs": 57,
@@ -1896,7 +1896,7 @@
       "items": [
         {
           "name": "2% milk",
-          "amount": "\u00bd cup (125 mL)",
+          "amount": "½ cup (125 mL)",
           "calories": 65,
           "protein": 4.5,
           "carbs": 6,
@@ -2078,7 +2078,7 @@
       "items": [
         {
           "name": "Kirkland Signature Greek yogurt, plain 0%",
-          "amount": "\u00be cup (180 g)",
+          "amount": "¾ cup (180 g)",
           "calories": 103,
           "protein": 17.3,
           "carbs": 7.8,
@@ -2086,7 +2086,7 @@
         },
         {
           "name": "Wild blueberries, frozen",
-          "amount": "\u00bd cup (70 g)",
+          "amount": "½ cup (70 g)",
           "calories": 40,
           "protein": 0.5,
           "carbs": 9.7,
@@ -2130,7 +2130,7 @@
   "challenges": [
     {
       "month": "2026-12",
-      "title": "Log your food on 15 days before New Year\u2019s",
+      "title": "Log your food on 15 days before New Year’s",
       "metric": "foodDays",
       "target": 15,
       "why": "A day counts when breakfast, lunch and dinner are all logged. Holidays included; rough is fine."
@@ -2146,11 +2146,11 @@
   "checkins": [
     {
       "date": "2026-12-13",
-      "text": "Score 50 for your first two days (Dec 12 start): that\u2019s the fading zone, and this is how a fade starts, so let\u2019s catch it now. Went well: Saturday\u2019s 61-minute ride plus a weigh-in, both on target. Focus: full food days. Neither day had breakfast, lunch and dinner logged. For the next 3 days do a minimum day: log all three meals roughly and walk 15 minutes. Challenge: 0 of 15 food days, 18 days left, so start tomorrow. Trend: +0.8 kg/wk, mostly from before you started."
+      "text": "Score 50 for your first two days (Dec 12 start): that’s the fading zone, and this is how a fade starts, so let’s catch it now. Went well: Saturday’s 61-minute ride plus a weigh-in, both on target. Focus: full food days. Neither day had breakfast, lunch and dinner logged. For the next 3 days do a minimum day: log all three meals roughly and walk 15 minutes. Challenge: 0 of 15 food days, 18 days left, so start tomorrow. Trend: +0.8 kg/wk, mostly from before you started."
     },
     {
       "date": "2026-12-20",
-      "text": "Score 8, down from 50: the week got away from you, and this is how a fade starts. No lecture. Monday went well: a 33-minute walk, lunch and dinner logged, dinner done by 6:30. The only goal now: log one thing tomorrow, even a rough breakfast. Then, once you\u2019re feeling better, do a minimum day for 3 days: log food roughly and walk 15 minutes. Challenge: 0 of 15 food days with 11 days left, so aim for 5 and go into January\u2019s 10 workouts strong."
+      "text": "Score 8, down from 50: the week got away from you, and this is how a fade starts. No lecture. Monday went well: a 33-minute walk, lunch and dinner logged, dinner done by 6:30. The only goal now: log one thing tomorrow, even a rough breakfast. Then, once you’re feeling better, do a minimum day for 3 days: log food roughly and walk 15 minutes. Challenge: 0 of 15 food days with 11 days left, so aim for 5 and go into January’s 10 workouts strong."
     }
   ]
 }
