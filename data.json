@@ -262,6 +262,19 @@
       "carbs": 50.5,
       "fat": 18.3,
       "libId": "meal-blueberry-chia-yogurt-labneh-toast"
+    },
+    {
+      "date": "2026-12-27",
+      "meal": "Lunch",
+      "time": "11:35",
+      "name": "Shrimp cocktail and salami holiday plate",
+      "serving": "1 plate + 1 can",
+      "servings": 1,
+      "calories": 1230,
+      "protein": 46.9,
+      "carbs": 123.7,
+      "fat": 63.4,
+      "libId": "meal-shrimp-salami-holiday-plate"
     }
   ],
   "exercise": [
@@ -2123,6 +2136,115 @@
           "protein": 1.8,
           "carbs": 1.5,
           "fat": 3.9
+        }
+      ]
+    },
+    {
+      "id": "meal-shrimp-salami-holiday-plate",
+      "name": "Shrimp cocktail and salami holiday plate",
+      "serving": "1 plate + 1 can",
+      "calories": 1230,
+      "protein": 46.9,
+      "carbs": 123.7,
+      "fat": 63.4,
+      "meal": true,
+      "estimate": true,
+      "items": [
+        {
+          "name": "Shrimp, large, cooked",
+          "amount": "7 (~85 g)",
+          "calories": 84,
+          "protein": 20.4,
+          "carbs": 0.2,
+          "fat": 0.2
+        },
+        {
+          "name": "Cocktail sauce",
+          "amount": "~2½ tbsp (40 g)",
+          "calories": 45,
+          "protein": 0.5,
+          "carbs": 10.5,
+          "fat": 0
+        },
+        {
+          "name": "Crusty bread",
+          "amount": "2 half slices (~60 g)",
+          "calories": 156,
+          "protein": 5.4,
+          "carbs": 30,
+          "fat": 1.2
+        },
+        {
+          "name": "Herb cream cheese spread",
+          "amount": "2 tbsp (30 g)",
+          "calories": 110,
+          "protein": 2,
+          "carbs": 1.5,
+          "fat": 11
+        },
+        {
+          "name": "Red pepper cheese spread",
+          "amount": "2 tbsp (30 g)",
+          "calories": 100,
+          "protein": 3,
+          "carbs": 2,
+          "fat": 9
+        },
+        {
+          "name": "Salami",
+          "amount": "~45 g",
+          "calories": 170,
+          "protein": 10,
+          "carbs": 0.5,
+          "fat": 14
+        },
+        {
+          "name": "Olives, green and Kalamata",
+          "amount": "8",
+          "calories": 45,
+          "protein": 0.3,
+          "carbs": 1.5,
+          "fat": 4.5
+        },
+        {
+          "name": "Coconut-rolled treat balls",
+          "amount": "2",
+          "calories": 130,
+          "protein": 2,
+          "carbs": 14,
+          "fat": 8
+        },
+        {
+          "name": "Chocolate square",
+          "amount": "1",
+          "calories": 100,
+          "protein": 1.5,
+          "carbs": 11,
+          "fat": 6
+        },
+        {
+          "name": "Chocolate truffle ball",
+          "amount": "1",
+          "calories": 70,
+          "protein": 0.8,
+          "carbs": 7.5,
+          "fat": 4.5
+        },
+        {
+          "name": "Chocolate-covered piece",
+          "amount": "1",
+          "calories": 90,
+          "protein": 1,
+          "carbs": 12,
+          "fat": 5
+        },
+        {
+          "name": "Sanpellegrino Aranciata Rossa",
+          "amount": "1 can (330 ml)",
+          "calories": 130,
+          "protein": 0,
+          "carbs": 33,
+          "fat": 0
         }
       ]
     }
